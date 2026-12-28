@@ -33,6 +33,21 @@ jobs:
             return JSON.parse(body);
           }
 
+          async function notify(method, params = {}, extraHeaders = {}) {
+            const response = await fetch(mcp, {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                accept: 'application/json, text/event-stream',
+                ...extraHeaders
+              },
+              body: JSON.stringify({ jsonrpc: '2.0', method, params })
+            });
+            const raw = await response.text();
+            assert.ok(response.status >= 200 && response.status < 300,
+              `${method} notification returned HTTP ${response.status}: ${raw.slice(0, 500)}`);
+          }
+
           async function rpc(id, method, params = {}, extraHeaders = {}) {
             const response = await fetch(mcp, {
               method: 'POST',
@@ -76,7 +91,7 @@ jobs:
             clientInfo: { name: 'cam-era-smoke-test', version: '1.0.0' }
           });
           assert.ok(init.message.result?.serverInfo, 'MCP initialize did not return serverInfo');
-          await rpc(2, 'notifications/initialized', {});
+          await notify('notifications/initialized', {});
           const headers = {};
           const sessionId = init.headers.get('mcp-session-id');
           if (sessionId) headers['mcp-session-id'] = sessionId;
