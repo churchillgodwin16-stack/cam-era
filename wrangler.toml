@@ -1,0 +1,7 @@
+name = "cam-era-mcp-gateway"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+[vars]
+SUPABASE_MCP_URL = "https://kaijibmvrocstvwgaghe.supabase.co/functions/v1/cam-era-mcp"
