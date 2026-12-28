@@ -51,9 +51,9 @@ The Supabase OAuth 2.1 server has now been enabled and saved in the dashboard.
 - Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
 - Authorization path: `/oauth/consent.html`
 - Project JWT signing algorithm: **ES256** (confirmed; no key rotation is needed).
-- The Cam Era MCP Edge Function is deployed as version 5. It publishes the correct Supabase authorization-server issuer, declares OAuth security requirements on its tools, returns an MCP-level sign-in challenge, and exposes a stable authenticated profile tool.
+- The Cam Era MCP Edge Function is deployed as version 6. It publishes the correct Supabase authorization-server issuer, declares OAuth security requirements on its tools, returns an MCP-level sign-in challenge, and exposes a stable authenticated profile tool.
 - Dynamic OAuth Apps was included in the saved setup; its live registration endpoint still needs an end-to-end check.
-- The OAuth discovery document, dynamic client registration, consent round-trip, and ChatGPT token exchange have **not yet been verified** from a real ChatGPT connection.
+- A live automated smoke test now checks the protected-resource metadata, OAuth discovery, MCP initialize/tool listing, and the unauthenticated sign-in challenge. The OAuth consent round-trip and ChatGPT token exchange still need a real ChatGPT connection.
 
 Before testing sign-in, confirm the Supabase Authentication → URL Configuration allowed redirect URLs include:
 
