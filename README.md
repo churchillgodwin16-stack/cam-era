@@ -31,7 +31,7 @@ Cam Era objects are separately namespaced. Do not rename, drop or alter the exis
 
 ## Required Supabase Auth setup before ChatGPT can connect
 
-The Edge Function is deployed, but OAuth is not yet enabled in the Supabase dashboard. Complete these settings for the Cam Era project:
+The Edge Function is deployed, but OAuth is not yet enabled in the Supabase dashboard. The public MCP URL will be placed behind a Cloudflare Workers `workers.dev` gateway so OpenAI's domain-verification challenge can be served without paying Supabase's custom-domain add-on. Complete these settings for the Cam Era project:
 
 1. Authentication → URL Configuration:
    - Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
@@ -45,6 +45,17 @@ The Edge Function is deployed, but OAuth is not yet enabled in the Supabase dash
 4. Keep leaked-password protection enabled for production sign-up flows.
 
 The consent page is hosted at `/oauth/consent.html`; sign-in and account creation are hosted at `/login.html`.
+
+## Free public MCP gateway
+
+A Cloudflare Worker proxy is prepared in `worker/src/index.js` and `wrangler.toml`. It serves OpenAI's `/.well-known/openai-apps-challenge` file and forwards `/mcp` requests to the private Supabase Edge Function. Cloudflare Workers Free currently includes 100,000 requests per day; the proxy waits on network I/O and does not need an OpenAI API key. See the [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [workers.dev setup](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/).
+
+To deploy it, create a free Cloudflare account, choose a `workers.dev` subdomain, then add these GitHub repository Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN` — a token with Workers Scripts Edit permission.
+- `CLOUDFLARE_ACCOUNT_ID` — the account ID shown in the Cloudflare dashboard.
+
+The deployment workflow skips safely until both secrets exist. After the Worker URL is known, update `mcp.json` and the Edge Function's OAuth resource-server URL to that exact `https://<worker>.<account>.workers.dev/mcp` address. When OpenAI supplies the verification token during submission, add it as `OPENAI_APPS_CHALLENGE` in the Worker secret store and deploy again.
 
 ## ChatGPT app package
 
