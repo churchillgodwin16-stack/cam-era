@@ -1,0 +1,102 @@
+name: Cam Era MCP smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "wrangler.toml"
+      - "mcp.json"
+      - ".github/workflows/mcp-smoke-test.yml"
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check OAuth discovery and MCP handshake
+        env:
+          MCP_URL: https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp
+          SUPABASE_URL: https://kaijibmvrocstvwgaghe.supabase.co
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+
+          const mcp = process.env.MCP_URL;
+          const supabase = process.env.SUPABASE_URL;
+          const issuer = supabase + '/auth/v1';
+
+          async function getJson(url) {
+            const response = await fetch(url, { headers: { accept: 'application/json' } });
+            const body = await response.text();
+            assert.equal(response.status, 200, `GET ${url} returned ${response.status}: ${body.slice(0, 500)}`);
+            return JSON.parse(body);
+          }
+
+          async function rpc(id, method, params = {}, extraHeaders = {}) {
+            const response = await fetch(mcp, {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                accept: 'application/json, text/event-stream',
+                ...extraHeaders
+              },
+              body: JSON.stringify({ jsonrpc: '2.0', id, method, params })
+            });
+            const raw = await response.text();
+            assert.ok(response.status >= 200 && response.status < 300,
+              `${method} returned HTTP ${response.status}: ${raw.slice(0, 800)}`);
+            if ((response.headers.get('content-type') || '').includes('text/event-stream')) {
+              const messages = raw.split(/\\r?\\n/).filter(line => line.startsWith('data:'))
+                .map(line => line.slice(5).trim()).filter(Boolean).map(line => JSON.parse(line));
+              const match = messages.find(message => message.id === id);
+              assert.ok(match, `No JSON-RPC response for ${method}: ${raw.slice(0, 800)}`);
+              return { message: match, headers: response.headers };
+            }
+            return { message: JSON.parse(raw), headers: response.headers };
+          }
+
+          const health = await fetch(new URL('/', mcp));
+          assert.equal(health.status, 200, 'Cloudflare gateway health check failed');
+
+          const resource = await getJson(mcp + '/oauth-protected-resource');
+          assert.equal(resource.resource, mcp, 'Protected-resource metadata has the wrong resource URI');
+          assert.ok(resource.authorization_servers?.includes(issuer),
+            'Protected-resource metadata does not identify the Supabase OAuth issuer');
+
+          const discovery = await getJson(supabase + '/.well-known/oauth-authorization-server/auth/v1');
+          assert.equal(discovery.issuer, issuer, 'OAuth issuer mismatch');
+          assert.ok(discovery.authorization_endpoint?.endsWith('/auth/v1/oauth/authorize'));
+          assert.ok(discovery.token_endpoint?.endsWith('/auth/v1/oauth/token'));
+          assert.ok(discovery.registration_endpoint, 'Dynamic client registration is not advertised');
+
+          const init = await rpc(1, 'initialize', {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'cam-era-smoke-test', version: '1.0.0' }
+          });
+          assert.ok(init.message.result?.serverInfo, 'MCP initialize did not return serverInfo');
+          await rpc(2, 'notifications/initialized', {});
+          const headers = {};
+          const sessionId = init.headers.get('mcp-session-id');
+          if (sessionId) headers['mcp-session-id'] = sessionId;
+
+          const listed = await rpc(3, 'tools/list', {}, headers);
+          const tools = listed.message.result?.tools || [];
+          for (const name of ['open_camera', 'capture_current_view', 'register_camera', 'get_profile']) {
+            assert.ok(tools.some(tool => tool.name === name), `Missing MCP tool: ${name}`);
+          }
+          assert.ok(tools.find(tool => tool.name === 'open_camera')?._meta?.securitySchemes,
+            'open_camera does not declare OAuth security schemes');
+
+          const call = await rpc(4, 'tools/call', {
+            name: 'open_camera',
+            arguments: {}
+          }, headers);
+          const result = call.message.result;
+          assert.equal(result?.isError, true, 'Unauthenticated open_camera call was not rejected');
+          assert.ok(result?._meta?.['mcp/www_authenticate']?.length,
+            'Unauthenticated tool response is missing the MCP OAuth challenge');
+
+          console.log('PASS: gateway health, protected-resource metadata, OAuth discovery, MCP initialize, tool listing, and unauthenticated OAuth challenge.');
+          NODE
