@@ -33,7 +33,7 @@ This is a standalone diagnostic. It does **not** test ChatGPT's MCP host, in-cha
 - Website: https://churchillgodwin16-stack.github.io/cam-era/
 - Standalone test: https://churchillgodwin16-stack.github.io/cam-era/test.html
 - ChatGPT MCP gateway: https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp
-- Supabase project ref: `kaijibmvrocstvwgaghe` (the reused Puzzle Word project; existing Puzzle World tables have not been altered).
+- Supabase project: `daijqzghdydvmugogdky` (new Cam Era project, Mumbai region).
 
 ## Backend objects
 
@@ -42,26 +42,21 @@ This is a standalone diagnostic. It does **not** test ChatGPT's MCP host, in-cha
 - Private Storage bucket: `cam-era-captures`
 - Edge Function: `cam-era-mcp`
 
-Cam Era objects are separately namespaced. Do not rename, drop or alter the existing Puzzle Word tables.
+Cam Era data is separately namespaced. Puzzle World is paused and is not being used by Cam Era.
 
 ## OAuth setup status
 
-The Supabase OAuth 2.1 server has now been enabled and saved in the dashboard.
+The new Cam Era Supabase project has been created and its database schema and MCP Edge Function have been deployed. The new project's OAuth 2.1 server still needs to be enabled and configured in the Supabase dashboard before account linking can work.
 
+Required settings:
 - Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
 - Authorization path: `/oauth/consent.html`
-- Project JWT signing algorithm: **ES256** (confirmed; no key rotation is needed).
-- The Cam Era MCP Edge Function is deployed as version 6. It publishes the correct Supabase authorization-server issuer, declares OAuth security requirements on its tools, returns an MCP-level sign-in challenge, and exposes a stable authenticated profile tool.
-- Dynamic OAuth Apps was included in the saved setup; its live registration endpoint still needs an end-to-end check.
-- A live automated smoke test now checks the protected-resource metadata, OAuth discovery, MCP initialize/tool listing, and the unauthenticated sign-in challenge. The OAuth consent round-trip and ChatGPT token exchange still need a real ChatGPT connection.
+- Allowed redirect URL: `https://churchillgodwin16-stack.github.io/cam-era/**`
+- Project JWT signing algorithm: ES256 (confirm in the new project; do not rotate keys unless required).
 
-Before testing sign-in, confirm the Supabase Authentication → URL Configuration allowed redirect URLs include:
+The Edge Function publishes the new Supabase authorization-server issuer, declares OAuth security requirements on its tools, returns an MCP-level sign-in challenge, and exposes a stable authenticated profile tool. Dynamic OAuth Apps must be enabled for DCR. After enabling OAuth, rerun the MCP smoke test and verify the consent round-trip and ChatGPT token exchange.
 
-`https://churchillgodwin16-stack.github.io/cam-era/**`
-
-Do not rotate the project's signing key. It is already ES256, and this Supabase project is shared with the reused Puzzle Word backend.
-
-Supabase's current OAuth and MCP setup documentation:
+Supabase OAuth and MCP setup documentation:
 - https://supabase.com/docs/guides/auth/oauth-server/getting-started
 - https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication
 
@@ -73,7 +68,7 @@ The free Cloudflare Worker `cam-era-mcp-gateway` is deployed at:
 
 `https://cam-era-mcp-gateway.churchillgodwin16.workers.dev`
 
-It proxies `/mcp` to the Supabase Edge Function, exposes the OpenAI app-verification challenge path when its secret is configured, and rewrites the protected-resource metadata URL to the public gateway. GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already configured. Do not recreate the token or ask the owner to share it.
+It proxies `/mcp` to the new Cam Era Supabase Edge Function, exposes the OpenAI app-verification challenge path when its secret is configured, and rewrites the protected-resource metadata URL to the public gateway. GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already configured. Do not recreate the token or ask the owner to share it.
 
 When OpenAI supplies the app verification challenge value during submission, add it as the Cloudflare Worker secret `OPENAI_APPS_CHALLENGE`.
 
@@ -96,4 +91,4 @@ These files are preparation materials, not proof of an accepted submission. The 
 
 ## Deployment and security
 
-GitHub Pages deploys from `main` using GitHub Actions. The MCP Edge Function is deployed to the Supabase project above. Never place a Supabase service-role/secret key, Cloudflare API token, or other private credential in GitHub Pages, the widget, or the repository.
+GitHub Pages deploys from `main` using GitHub Actions. The MCP Edge Function is deployed to the new Cam Era Supabase project above. Never place a Supabase service-role/secret key, Cloudflare API token, or other private credential in GitHub Pages, the widget, or the repository.
