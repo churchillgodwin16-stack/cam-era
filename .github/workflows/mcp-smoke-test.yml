@@ -63,7 +63,7 @@ jobs:
             assert.ok(response.status >= 200 && response.status < 300,
               `${method} returned HTTP ${response.status}: ${raw.slice(0, 800)}`);
             if ((response.headers.get('content-type') || '').includes('text/event-stream')) {
-              const messages = raw.split(/\\r?\\n/).filter(line => line.startsWith('data:'))
+              const messages = raw.split(/\r?\n/).filter(line => line.startsWith('data:'))
                 .map(line => line.slice(5).trim()).filter(Boolean).map(line => JSON.parse(line));
               const match = messages.find(message => message.id === id);
               assert.ok(match, `No JSON-RPC response for ${method}: ${raw.slice(0, 800)}`);
