@@ -17,7 +17,7 @@ else{
   if(result.error||!result.data){setMessage(result.error?.message||"This connection request is not valid.");}
   else if(!("authorization_id" in result.data)&&result.data.redirect_url){location.replace(result.data.redirect_url);}
   else{
-   details=result.data;document.getElementById("client").textContent=details.client_name||"ChatGPT";document.getElementById("redirect").textContent=details.redirect_uri||"Connected ChatGPT application";
+   details=result.data;document.getElementById("client").textContent=details.client?.name||"ChatGPT";document.getElementById("redirect").textContent=(details.redirect_uri||"Connected ChatGPT application")+" · "+(details.user?.email||"your Cam Era account");
    const scopeText=(details.scope||"").split(" ").filter(Boolean);if(scopeText.length){const list=document.getElementById("scopes");list.innerHTML="";scopeText.forEach(s=>{const li=document.createElement("li");li.textContent=s;list.appendChild(li);});}
    approve.disabled=false;deny.disabled=false;setMessage("Signed in as "+(session.user.email||"your Cam Era account")+". Choose whether to approve this connection.");
   }
