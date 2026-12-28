@@ -2,23 +2,38 @@
 
 **Your camera. ChatGPT's eyes.**
 
-Cam Era is being built as a ChatGPT app using the MCP Apps UI standard. The intended user flow is: connect Cam Era once, open its camera panel inside ChatGPT, grant camera permission, then ask ChatGPT to inspect the current view. ChatGPT requests a fresh still frame automatically; there is no separate Send to ChatGPT button.
+Cam Era is being built as a ChatGPT app using the MCP Apps UI standard. The intended flow is: connect Cam Era once, open its camera panel inside ChatGPT, grant camera permission, then ask ChatGPT to inspect the current view. ChatGPT requests a fresh still frame automatically; there is no separate Send to ChatGPT button.
+
+## Current test page
+
+Open **https://churchillgodwin16-stack.github.io/cam-era/test.html** to test the camera and backend independently.
+
+The page requires a Cam Era account and checks:
+- camera permission and live preview;
+- authenticated device registration;
+- one-time capture request creation;
+- upload to the private `cam-era-captures` bucket;
+- request-record update and private image retrieval;
+- deletion of the temporary image and request.
+
+This is a standalone diagnostic. It does **not** test ChatGPT's MCP host, in-chat widget rendering, OAuth connection, or Voice integration.
 
 ## Architecture
 
 - **ChatGPT app:** MCP server with an embedded camera widget.
-- **Camera widget:** runs inside the ChatGPT app iframe and requests the browser's camera permission through MCP Apps UI permissions.
+- **Camera widget:** runs inside the ChatGPT app iframe and requests camera permission through MCP Apps UI permissions.
 - **Authentication:** Supabase Auth OAuth 2.1. Each ChatGPT user authorises their own Cam Era account.
 - **Backend:** Supabase Edge Function `cam-era-mcp`.
 - **Private data:** namespaced Cam Era tables and private Storage bucket; RLS scopes devices and captures to the authenticated user.
-- **Image flow:** ChatGPT invokes `capture_current_view`; the active widget waits for a request, captures a still frame, and submits it through the authenticated MCP bridge. The MCP tool returns the image to ChatGPT and deletes the temporary stored object.
+- **Image flow:** ChatGPT invokes `capture_current_view`; the active widget waits for the request, captures a still frame, and submits it through the authenticated MCP bridge. The MCP tool returns the image to ChatGPT and deletes the temporary stored object.
 - **AI:** ChatGPT performs visual analysis. Cam Era does not call the OpenAI API or require OpenAI API credits.
 
 ## Live endpoints
 
-- Website / OAuth consent host: https://churchillgodwin16-stack.github.io/cam-era/
-- MCP endpoint: https://kaijibmvrocstvwgaghe.supabase.co/functions/v1/cam-era-mcp
-- Supabase project ref: `kaijibmvrocstvwgaghe` (reused Puzzle Word project; existing Puzzle Word tables were left untouched).
+- Website: https://churchillgodwin16-stack.github.io/cam-era/
+- Standalone test: https://churchillgodwin16-stack.github.io/cam-era/test.html
+- ChatGPT MCP gateway: https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp
+- Supabase project ref: `kaijibmvrocstvwgaghe` (the reused Puzzle Word project; existing Puzzle World tables have not been altered).
 
 ## Backend objects
 
@@ -29,49 +44,48 @@ Cam Era is being built as a ChatGPT app using the MCP Apps UI standard. The inte
 
 Cam Era objects are separately namespaced. Do not rename, drop or alter the existing Puzzle Word tables.
 
-## Required Supabase Auth setup before ChatGPT can connect
+## Remaining authentication setup
 
-The Edge Function is deployed, but OAuth is not yet enabled in the Supabase dashboard. The public MCP URL will be placed behind a Cloudflare Workers `workers.dev` gateway so OpenAI's domain-verification challenge can be served without paying Supabase's custom-domain add-on. Complete these settings for the Cam Era project:
+OAuth 2.1 is **not yet enabled** in the Supabase dashboard. The following settings still need to be completed before ChatGPT can authorise Cam Era:
 
-1. Authentication → URL Configuration:
-   - **Keep the existing Site URL unchanged** because this Supabase project is also used by Puzzle Word.
-   - Add `https://churchillgodwin16-stack.github.io/cam-era/**` to the allowed redirect URLs.
-2. Authentication → OAuth Server:
-   - Enable OAuth 2.1 server.
-   - Authorization path: `/cam-era/oauth/consent.html` (the consent page is hosted on the same GitHub Pages origin as the existing Puzzle Word site).
-   - Enable dynamic client registration for MCP clients.
-3. Keep leaked-password protection enabled for production sign-up flows.
+1. Authentication → URL Configuration: keep the existing Site URL unchanged and add `https://churchillgodwin16-stack.github.io/cam-era/**` to allowed redirect URLs.
+2. Authentication → OAuth Server: enable OAuth 2.1, set the authorization path to `/cam-era/oauth/consent.html`, and enable dynamic client registration.
+3. Verify the project's JWT signing algorithm before enabling the `openid` scope. Supabase documents that OpenID ID-token generation requires an asymmetric signing algorithm (ES256 or RS256); changing signing keys can affect every app using this shared project. Do not change the existing key until its impact on Puzzle Word has been assessed.
+4. Verify that the OAuth discovery document advertises refresh-token support and that the token endpoint issues refresh tokens, so ChatGPT can maintain the connection.
 
-The MCP function validates each OAuth access token by calling Supabase Auth `getUser()` and then uses that user's bearer token for all RLS-scoped database and Storage operations. It does **not** require changing the project's existing JWT signing key, avoiding an unnecessary global Auth change that could affect Puzzle Word.
+Supabase's current OAuth and MCP setup documentation:
+- https://supabase.com/docs/guides/auth/oauth-server/getting-started
+- https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication
 
 The consent page is hosted at `/oauth/consent.html`; sign-in and account creation are hosted at `/login.html`.
 
-## Free public MCP gateway
+## Cloudflare gateway
 
-A Cloudflare Worker proxy is prepared in `worker/src/index.js` and `wrangler.toml`. It serves OpenAI's `/.well-known/openai-apps-challenge` file and forwards `/mcp` requests to the private Supabase Edge Function. Cloudflare Workers Free currently includes 100,000 requests per day; the proxy waits on network I/O and does not need an OpenAI API key. See the [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [workers.dev setup](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/).
+The free Cloudflare Worker `cam-era-mcp-gateway` is deployed at:
 
-To deploy it, create a free Cloudflare account, choose a `workers.dev` subdomain, then add these GitHub repository Actions secrets:
+`https://cam-era-mcp-gateway.churchillgodwin16.workers.dev`
 
-- `CLOUDFLARE_API_TOKEN` — a token with Workers Scripts Edit permission.
-- `CLOUDFLARE_ACCOUNT_ID` — the account ID shown in the Cloudflare dashboard.
+It proxies `/mcp` to the Supabase Edge Function, exposes the OpenAI app-verification challenge path when its secret is configured, and rewrites the protected-resource metadata URL to the public gateway. GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already configured. Do not recreate the token or ask the owner to share it.
 
-The deployment workflow skips safely until both secrets exist. After the Worker URL is known, update `mcp.json` and the Edge Function's OAuth resource-server URL to that exact `https://<worker>.<account>.workers.dev/mcp` address. When OpenAI supplies the verification token during submission, add it as `OPENAI_APPS_CHALLENGE` in the Worker secret store and deploy again.
+When OpenAI supplies the app verification challenge value during submission, add it as the Cloudflare Worker secret `OPENAI_APPS_CHALLENGE`.
 
-## ChatGPT app package
+## App package and review
 
-- `plugin.json` — directory listing metadata.
-- `mcp.json` — remote MCP endpoint and OAuth settings.
-- `cam-era-widget.html` — source for the in-ChatGPT camera widget (also embedded in the deployed Edge Function).
+- `plugin.json` — draft app metadata and reviewer scenarios.
+- `mcp.json` — draft MCP endpoint and OAuth configuration.
+- `cam-era-widget.html` — source for the in-ChatGPT camera widget; the deployed Edge Function currently embeds its HTML.
 - `privacy.html`, `terms.html`, `support.html` — public review pages.
+- `skills/get-started/SKILL.md` — app usage guidance.
 
-The public plugin package still needs to be zipped, uploaded in the OpenAI Platform plugin submission portal, identity verification completed, reviewer test access supplied, and OpenAI review approval granted. The directory listing is not live yet.
+These files are preparation materials, not proof of an accepted submission. The app still needs a working OAuth setup, a successful MCP handshake and tool scan, camera-permission validation in the ChatGPT host, and OpenAI's review and approval.
 
-## Camera limitations to validate
+## Important limitations
 
-- The ChatGPT host must grant the MCP app's requested `camera` permission. The widget feature-detects `getUserMedia` and reports when the host does not provide it.
-- The camera panel must remain open and active. Mobile operating systems may suspend camera access when ChatGPT is backgrounded or the device is locked.
-- Test the complete experience in the ChatGPT iOS app, including camera permission, repeated capture requests, and Voice conversations, before public submission.
+- The host must honour the MCP Apps `camera` permission. The widget feature-detects `getUserMedia` and reports when camera access is unavailable.
+- Keep the camera panel open and active. Mobile operating systems may suspend camera access when ChatGPT is backgrounded or the device is locked.
+- A successful standalone test does not prove the ChatGPT connection works. Test in ChatGPT web with an eligible Business or Enterprise/Edu workspace, or after the app becomes available through an approved distribution path. Private custom MCP testing is currently restricted by OpenAI to Business and Enterprise/Edu workspaces.
+- Test camera access, repeated captures, and Voice conversations on the intended ChatGPT surfaces before public release.
 
-## Deployment
+## Deployment and security
 
-GitHub Pages deploys from the `main` branch using GitHub Actions. The MCP Edge Function is deployed to the Supabase project above. Do not put a Supabase service-role key or other secret in GitHub Pages, the widget, or the repository.
+GitHub Pages deploys from `main` using GitHub Actions. The MCP Edge Function is deployed to the Supabase project above. Never place a Supabase service-role/secret key, Cloudflare API token, or other private credential in GitHub Pages, the widget, or the repository.
