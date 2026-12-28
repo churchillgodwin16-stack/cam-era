@@ -44,14 +44,22 @@ This is a standalone diagnostic. It does **not** test ChatGPT's MCP host, in-cha
 
 Cam Era objects are separately namespaced. Do not rename, drop or alter the existing Puzzle Word tables.
 
-## Remaining authentication setup
+## OAuth setup status
 
-OAuth 2.1 is **not yet enabled** in the Supabase dashboard. The following settings still need to be completed before ChatGPT can authorise Cam Era:
+The Supabase OAuth 2.1 server has now been enabled and saved in the dashboard.
 
-1. Authentication → URL Configuration: keep the existing Site URL unchanged and add `https://churchillgodwin16-stack.github.io/cam-era/**` to allowed redirect URLs.
-2. Authentication → OAuth Server: enable OAuth 2.1, set the authorization path to `/cam-era/oauth/consent.html`, and enable dynamic client registration.
-3. Verify the project's JWT signing algorithm before enabling the `openid` scope. Supabase documents that OpenID ID-token generation requires an asymmetric signing algorithm (ES256 or RS256); changing signing keys can affect every app using this shared project. Do not change the existing key until its impact on Puzzle Word has been assessed.
-4. Verify that the OAuth discovery document advertises refresh-token support and that the token endpoint issues refresh tokens, so ChatGPT can maintain the connection.
+- Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
+- Authorization path: `/oauth/consent.html`
+- Project JWT signing algorithm: **ES256** (confirmed; no key rotation is needed).
+- The Cam Era MCP Edge Function is deployed as version 5. It publishes the correct Supabase authorization-server issuer, declares OAuth security requirements on its tools, returns an MCP-level sign-in challenge, and exposes a stable authenticated profile tool.
+- Dynamic OAuth Apps was included in the saved setup; its live registration endpoint still needs an end-to-end check.
+- The OAuth discovery document, dynamic client registration, consent round-trip, and ChatGPT token exchange have **not yet been verified** from a real ChatGPT connection.
+
+Before testing sign-in, confirm the Supabase Authentication → URL Configuration allowed redirect URLs include:
+
+`https://churchillgodwin16-stack.github.io/cam-era/**`
+
+Do not rotate the project's signing key. It is already ES256, and this Supabase project is shared with the reused Puzzle Word backend.
 
 Supabase's current OAuth and MCP setup documentation:
 - https://supabase.com/docs/guides/auth/oauth-server/getting-started
