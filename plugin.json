@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cam-era",
+  "version": "0.1.0",
+  "description": "A private camera panel that lets ChatGPT request fresh images for visual analysis.",
+  "author": {
+    "name": "Cam Era",
+    "url": "https://churchillgodwin16-stack.github.io/cam-era/"
+  },
+  "homepage": "https://churchillgodwin16-stack.github.io/cam-era/",
+  "repository": "https://github.com/churchillgodwin16-stack/cam-era",
+  "keywords": [
+    "camera",
+    "vision",
+    "ChatGPT",
+    "MCP",
+    "privacy"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Cam Era",
+        "shortDescription": "Bring your camera into ChatGPT",
+        "longDescription": "Open a private camera panel inside ChatGPT. After you authorise your account and allow camera access, ask ChatGPT to inspect the current view. Cam Era captures and returns a fresh still image only when you request it.",
+        "developerName": "Cam Era",
+        "category": "Utilities",
+        "capabilities": [
+          "Private camera access",
+          "On-demand image capture",
+          "Visual analysis in ChatGPT"
+        ],
+        "websiteURL": "https://churchillgodwin16-stack.github.io/cam-era/",
+        "supportURL": "https://churchillgodwin16-stack.github.io/cam-era/support.html",
+        "privacyPolicyURL": "https://churchillgodwin16-stack.github.io/cam-era/privacy.html",
+        "termsOfServiceURL": "https://churchillgodwin16-stack.github.io/cam-era/terms.html",
+        "defaultPrompt": [
+          "Open Cam Era and connect my camera.",
+          "What are you seeing through my Cam Era camera?"
+        ],
+        "brandColor": "#168BDC",
+        "logo": "./assets/cam-era-icon.svg"
+      }
+    }
+  }
+}
