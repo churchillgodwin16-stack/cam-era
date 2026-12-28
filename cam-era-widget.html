@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071426">
+<title>Cam Era Camera</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#071426;color:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(ellipse at 50% 0,#183c61 0,#0a1b30 58%,#071426 100%)}
+main{max-width:620px;margin:auto}.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#8be1ff,#3289e8);display:grid;place-items:center;color:#06213a;font-size:20px;font-weight:900}.name{font-size:17px;font-weight:750}.tag{font-size:10px;color:#9eb5ce;letter-spacing:1px;margin-top:2px}
+.stage{position:relative;overflow:hidden;border-radius:20px;border:1px solid #29435f;background:#020914;aspect-ratio:16/10;display:grid;place-items:center;max-height:390px}
+video{width:100%;height:100%;object-fit:cover;display:none}.placeholder{text-align:center;padding:22px;color:#a9bfd5}.lens{width:56px;height:56px;border:1px solid #456582;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;font-size:24px;background:#132b46}.placeholder strong{display:block;color:#eff7ff;font-size:14px;margin-bottom:5px}.placeholder span{font-size:12px;line-height:1.5}
+.live{display:none;position:absolute;left:12px;top:12px;align-items:center;gap:7px;background:#061525d9;border:1px solid #ffffff2b;padding:6px 10px;border-radius:30px;font-size:10px;letter-spacing:.8px}.dot{width:7px;height:7px;background:#5df0a4;border-radius:50%;box-shadow:0 0 9px #5df0a4}
+.controls{display:flex;gap:9px;margin-top:12px}.btn{border:0;border-radius:13px;padding:12px 16px;font-size:13px;font-weight:700;background:#1b8fdd;color:#041a2b;cursor:pointer}.btn.secondary{background:#18324d;color:#e9f4ff;border:1px solid #385572}.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:12px;line-height:1.5;color:#b3c7dc;min-height:19px;margin:10px 2px 0}.privacy{font-size:11px;color:#8fa8c2;border-top:1px solid #263d57;margin-top:12px;padding-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div class="mark">C</div><div><div class="name">Cam Era</div><div class="tag">YOUR CAMERA. CHATGPT'S EYES.</div></div></div>
+<section class="stage" aria-label="Live camera preview">
+<video id="video" autoplay playsinline muted></video>
+<div class="placeholder" id="placeholder"><div class="lens">◎</div><strong>Your camera is ready</strong><span>Allow camera access to connect this device to your ChatGPT conversation.</span></div>
+<div class="live" id="live"><span class="dot"></span> LIVE CAMERA</div>
+</section>
+<div class="controls"><button class="btn" id="start">Allow camera</button><button class="btn secondary" id="stop" disabled>Stop camera</button></div>
+<p class="status" id="status" role="status" aria-live="polite">Your camera stays private. ChatGPT only receives a fresh image when you ask it to look.</p>
+<div class="privacy">Camera access starts only after you approve it. Cam Era captures a still image only when ChatGPT requests one, and does not keep a permanent photo archive.</div>
+</main>
+<script>
+(function(){
+const video=document.getElementById("video"),placeholder=document.getElementById("placeholder"),live=document.getElementById("live"),start=document.getElementById("start"),stop=document.getElementById("stop"),status=document.getElementById("status");
+let stream=null,deviceId=null,bridgeReady=false,polling=false,requestBusy=false,rpcId=0;const pending=new Map();
+function say(t){status.textContent=t}
+function rpcRequest(method,params){return new Promise((resolve,reject)=>{const id=++rpcId;pending.set(id,{resolve,reject});window.parent.postMessage({jsonrpc:"2.0",id,method,params},"*");setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject(new Error("ChatGPT connection timed out."));}},25000);});}
+function rpcNotify(method,params){window.parent.postMessage({jsonrpc:"2.0",method,params},"*");}
+async function callTool(name,args){if(!bridgeReady)throw new Error("Cam Era is still connecting to ChatGPT.");return await rpcRequest("tools/call",{name:name,arguments:args||{}});}
+function readResult(r){return r&&r.structuredContent?r.structuredContent:(r&&r.result&&r.result.structuredContent?r.result.structuredContent:{});}
+window.addEventListener("message",function(event){if(event.source!==window.parent)return;const m=event.data;if(!m||m.jsonrpc!=="2.0")return;if(typeof m.id==="number"&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(m.error);else p.resolve(m.result);}});
+async function init(){try{await rpcRequest("ui/initialize",{appInfo:{name:"cam-era-camera",version:"1.0.0"},appCapabilities:{},protocolVersion:"2026-01-26"});rpcNotify("ui/notifications/initialized",{});bridgeReady=true;say("Connected to ChatGPT. Allow camera access to begin.");}catch(e){say("Could not connect to ChatGPT yet. Reopen Cam Era from the app menu.");}}
+async function startCamera(){if(stream)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("This ChatGPT surface has not provided camera access to the Cam Era panel. Camera permission support is required here.");return;}start.disabled=true;say("Requesting camera permission…");try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});video.srcObject=stream;await video.play();video.style.display="block";placeholder.style.display="none";live.style.display="flex";stop.disabled=false;const r=await callTool("register_camera",{label:"Cam Era camera"});const d=readResult(r);deviceId=d.device_id||d.deviceId;if(!deviceId)throw new Error("The camera was opened but device authorisation did not complete.");say("Camera connected. ChatGPT can now request a fresh view automatically.");startPolling();}catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;video.style.display="none";placeholder.style.display="block";live.style.display="none";start.disabled=false;stop.disabled=true;say(e&&e.message?e.message:"Camera permission or private device connection failed. Please try again.");}}
+async function captureAndSubmit(requestId){if(requestBusy||!stream||!deviceId||!video.videoWidth)return;requestBusy=true;try{const scale=Math.min(1,1280/video.videoWidth);const canvas=document.createElement("canvas");canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",0.76).split(",")[1];await callTool("submit_capture",{request_id:requestId,device_id:deviceId,image_base64:data,mime_type:"image/jpeg"});say("Fresh camera image delivered privately to ChatGPT.");}catch(e){say("The camera is live, but this image could not be delivered. " +(e&&e.message?e.message:"Please try again."));}finally{requestBusy=false;}}
+async function startPolling(){if(polling)return;polling=true;while(stream&&deviceId){try{await callTool("heartbeat_camera",{device_id:deviceId});const r=await callTool("wait_for_capture_signal",{device_id:deviceId});const d=readResult(r);if(d.request_id)await captureAndSubmit(d.request_id);}catch(e){if(stream)say("Cam Era is reconnecting to ChatGPT…");await new Promise(r=>setTimeout(r,1200));}}polling=false;}
+async function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;video.style.display="none";placeholder.style.display="block";live.style.display="none";stop.disabled=true;start.disabled=false;if(deviceId){try{await callTool("close_camera",{device_id:deviceId});}catch(e){}}deviceId=null;say("Camera stopped. ChatGPT can no longer request images from this device.");}
+start.addEventListener("click",startCamera);stop.addEventListener("click",stopCamera);window.addEventListener("pagehide",()=>{if(stream)stream.getTracks().forEach(t=>t.stop());});
+init();
+})();
+</script>
+</body>
+</html>
