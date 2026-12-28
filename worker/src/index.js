@@ -48,10 +48,32 @@ export default {
       init.body = request.body;
     }
 
-    const upstreamRequest = new Request(upstreamUrl.toString(), init);
-    const response = await fetch(upstreamRequest);
+    const response = await fetch(new Request(upstreamUrl.toString(), init));
     const responseHeaders = new Headers(response.headers);
     responseHeaders.set("cache-control", "no-store");
+
+    const publicResource = url.origin + "/mcp";
+    const isResourceMetadata = url.pathname.endsWith("/oauth-protected-resource");
+
+    const challenge = responseHeaders.get("www-authenticate");
+    if (challenge) {
+      responseHeaders.set(
+        "www-authenticate",
+        challenge.replace(/resource_metadata="[^"]+"/g, 'resource_metadata="' + publicResource + '/oauth-protected-resource"')
+      );
+    }
+
+    if (isResourceMetadata && response.ok) {
+      const metadata = await response.json();
+      metadata.resource = publicResource;
+      responseHeaders.delete("content-length");
+      responseHeaders.set("content-type", "application/json; charset=utf-8");
+      return new Response(JSON.stringify(metadata), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders
+      });
+    }
 
     return new Response(response.body, {
       status: response.status,
