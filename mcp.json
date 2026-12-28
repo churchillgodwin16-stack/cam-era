@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "cam-era": {
+      "type": "streamable-http",
+      "url": "https://kaijibmvrocstvwgaghe.supabase.co/functions/v1/cam-era-mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://kaijibmvrocstvwgaghe.supabase.co/auth/v1/oauth/authorize",
+            "tokenUrl": "https://kaijibmvrocstvwgaghe.supabase.co/auth/v1/oauth/token",
+            "client": {
+              "mode": "dcr"
+            },
+            "registrationUrl": "https://kaijibmvrocstvwgaghe.supabase.co/auth/v1/oauth/clients/register"
+          }
+        }
+      }
+    }
+  }
+}
