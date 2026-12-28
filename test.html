@@ -11,7 +11,7 @@
 <p class="fine">The test image is stored only temporarily in the private Cam Era bucket. The page retrieves it and deletes the temporary image and request record. Camera access stops when you press Stop or leave the page.</p><nav class="links"><a href="./">Cam Era home</a><a href="support.html">Support</a></nav></main>
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.90.1";
-const sb=createClient("https://kaijibmvrocstvwgaghe.supabase.co","sb_publishable_FGO5exufPOwa9ik7k9LezQ_HSBsbyYs",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const sb=createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id),video=$("video"),img=$("result"),placeholder=$("placeholder"),start=$("start"),capture=$("capture"),stop=$("stop");let user=null,stream=null,deviceId=null,busy=false,previewUrl=null;
 function say(s){$("status").textContent=s}function mark(k,s,ok){$(k+"Text").textContent=s;$(k+"Dot").classList.toggle("ok",!!ok)}
 function display(){video.style.display=stream?"block":"none";placeholder.style.display=stream||previewUrl?"none":"block";img.style.display=previewUrl?"block":"none";if(previewUrl)img.src=previewUrl}
