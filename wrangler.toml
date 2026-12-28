@@ -5,3 +5,4 @@ workers_dev = true
 
 [vars]
 SUPABASE_MCP_URL = "https://kaijibmvrocstvwgaghe.supabase.co/functions/v1/cam-era-mcp"
+# Cloudflare credentials have been configured; deploy gateway.
