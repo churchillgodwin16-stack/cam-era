@@ -34,15 +34,15 @@ Cam Era objects are separately namespaced. Do not rename, drop or alter the exis
 The Edge Function is deployed, but OAuth is not yet enabled in the Supabase dashboard. The public MCP URL will be placed behind a Cloudflare Workers `workers.dev` gateway so OpenAI's domain-verification challenge can be served without paying Supabase's custom-domain add-on. Complete these settings for the Cam Era project:
 
 1. Authentication → URL Configuration:
-   - Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
-   - Add the Cam Era GitHub Pages URL to allowed redirect URLs if required.
+   - **Keep the existing Site URL unchanged** because this Supabase project is also used by Puzzle Word.
+   - Add `https://churchillgodwin16-stack.github.io/cam-era/**` to the allowed redirect URLs.
 2. Authentication → OAuth Server:
    - Enable OAuth 2.1 server.
-   - Authorization path: `/oauth/consent.html`
+   - Authorization path: `/cam-era/oauth/consent.html` (the consent page is hosted on the same GitHub Pages origin as the existing Puzzle Word site).
    - Enable dynamic client registration for MCP clients.
-3. Authentication → JWT Signing Keys:
-   - The Supabase MCP middleware requires asymmetric JWT signing (ES256 or RS256). Check the current signing algorithm and migrate from legacy HS256 if necessary, following Supabase's rotation guidance.
-4. Keep leaked-password protection enabled for production sign-up flows.
+3. Keep leaked-password protection enabled for production sign-up flows.
+
+The MCP function validates each OAuth access token by calling Supabase Auth `getUser()` and then uses that user's bearer token for all RLS-scoped database and Storage operations. It does **not** require changing the project's existing JWT signing key, avoiding an unnecessary global Auth change that could affect Puzzle Word.
 
 The consent page is hosted at `/oauth/consent.html`; sign-in and account creation are hosted at `/login.html`.
 
