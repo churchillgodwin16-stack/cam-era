@@ -23,7 +23,7 @@
         "shortDescription": "Bring your camera into ChatGPT",
         "longDescription": "Open a private camera panel inside ChatGPT. After you authorise your account and allow camera access, ask ChatGPT to inspect the current view. Cam Era captures and returns a fresh still image only when you request it.",
         "developerName": "Cam Era",
-        "category": "Utilities",
+        "category": "Productivity",
         "capabilities": [
           "Private camera access",
           "On-demand image capture",
@@ -38,7 +38,9 @@
           "What are you seeing through my Cam Era camera?"
         ],
         "brandColor": "#168BDC",
-        "logo": "./assets/cam-era-icon.svg"
+        "logo": "./assets/cam-era-icon.svg",
+        "composerIcon": "./assets/cam-era-icon.svg",
+        "brandColorDark": "#8BD7FF"
       },
       "review": {
         "test_cases": {
