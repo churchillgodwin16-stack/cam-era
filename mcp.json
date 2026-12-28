@@ -3,7 +3,7 @@
   "mcpServers": {
     "cam-era": {
       "type": "streamable-http",
-      "url": "https://kaijibmvrocstvwgaghe.supabase.co/functions/v1/cam-era-mcp",
+      "url": "https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp",
       "extensions": {
         "com.openai": {
           "auth": {
