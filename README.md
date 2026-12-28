@@ -46,9 +46,9 @@ Cam Era data is separately namespaced. Puzzle World is paused and is not being u
 
 ## OAuth setup status
 
-The new Cam Era Supabase project has been created and its database schema and MCP Edge Function have been deployed. The new project's OAuth 2.1 server still needs to be enabled and configured in the Supabase dashboard before account linking can work.
+The new Cam Era Supabase project has been created and its database schema and MCP Edge Function have been deployed. The new project's OAuth 2.1 server and Dynamic OAuth Apps have now been enabled and configured. The consent path is `/oauth/consent.html`. The MCP smoke test has passed against the new project, including OAuth discovery, dynamic registration advertisement, tool listing, and unauthenticated sign-in challenge. This automated test does not yet prove a full authenticated ChatGPT session or camera permission inside the ChatGPT host.
 
-Required settings:
+Configured settings:
 - Site URL: `https://churchillgodwin16-stack.github.io/cam-era`
 - Authorization path: `/oauth/consent.html`
 - Allowed redirect URL: `https://churchillgodwin16-stack.github.io/cam-era/**`
