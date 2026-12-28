@@ -98,7 +98,8 @@
         "commerce_description": "Cam Era does not sell products, process payments, or make purchases."
       },
       "publication": {
-        "release_notes": "Initial Cam Era ChatGPT app with private camera authorisation, an in-chat camera panel, and on-demand still-frame delivery for ChatGPT visual analysis."
+        "release_notes": "Initial Cam Era ChatGPT app with private camera authorisation, an in-chat camera panel, and on-demand still-frame delivery for ChatGPT visual analysis.",
+        "countries": []
       }
     }
   }
