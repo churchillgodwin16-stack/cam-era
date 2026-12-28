@@ -8,6 +8,7 @@ on:
       - "worker/**"
       - "wrangler.toml"
       - "mcp.json"
+      - "README.md"
       - ".github/workflows/mcp-smoke-test.yml"
 
 jobs:
