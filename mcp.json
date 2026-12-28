@@ -13,7 +13,12 @@
             "client": {
               "mode": "dcr"
             },
-            "registrationUrl": "https://kaijibmvrocstvwgaghe.supabase.co/auth/v1/oauth/clients/register"
+            "registrationUrl": "https://kaijibmvrocstvwgaghe.supabase.co/auth/v1/oauth/clients/register",
+            "baseScopes": [
+              "openid",
+              "email",
+              "profile"
+            ]
           }
         }
       }
