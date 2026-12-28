@@ -18,7 +18,7 @@ jobs:
       - name: Check OAuth discovery and MCP handshake
         env:
           MCP_URL: https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp
-          SUPABASE_URL: https://kaijibmvrocstvwgaghe.supabase.co
+          SUPABASE_URL: https://daijqzghdydvmugogdky.supabase.co
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
