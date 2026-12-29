@@ -816,7 +816,7 @@ $("composer").addEventListener("submit",e=>{
  e.preventDefault();
  if(voiceRecorder&&!voiceRecorder._handled){
   voiceSubmitAfterStop=true;
-  if(voiceRecorder.state==="recording")finishVoiceRecording("send");
+  finishVoiceRecording("send");
   return;
  }
  sendComposerMessage();
@@ -842,9 +842,11 @@ function finishVoiceRecording(reason="manual"){
  if(!recorder||recorder._handled||recorder.stopRequested)return;
  voiceRecognitionStopReason=reason;
  recorder.stopRequested=true;
+ const wasRestarting=!!recorder.restartTimer||recorder.state==="restarting";
  recorder.state="stopping";
  if(recorder.restartTimer){clearTimeout(recorder.restartTimer);recorder.restartTimer=null}
  if(voiceRecognitionSilenceTimer){clearTimeout(voiceRecognitionSilenceTimer);voiceRecognitionSilenceTimer=null}
+ if(wasRestarting){handleVoiceRecognitionEnd(recorder);return}
  try{if(recorder.recognition)recorder.recognition.stop();else handleVoiceRecognitionEnd(recorder)}catch(error){handleVoiceRecognitionEnd(recorder)}
 }
 function renderVoiceDraft(recorder){
