@@ -24,9 +24,9 @@ button:disabled{opacity:.5;cursor:wait}
 <body>
 <main>
 <div class="brand">Cam Era</div>
-<div class="sub">YOUR CAMERA. CHATGPT'S EYES.</div>
+<div class="sub">YOUR CAMERA. YOUR COMMANDS.</div>
 <h1 id="heading">Sign in to Cam Era</h1>
-<p id="intro">Sign in to securely connect your camera to your ChatGPT conversation.</p>
+<p id="intro">Sign in to your Cam Era account.</p>
 <form id="form">
 <label for="email">Email address</label>
 <input id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
@@ -36,7 +36,7 @@ button:disabled{opacity:.5;cursor:wait}
 </form>
 <div class="switch"><span id="switchText">New to Cam Era?</span><button id="toggle" type="button">Create an account</button></div>
 <div class="msg" id="msg" role="status" aria-live="polite"> </div>
-<div class="foot">Your camera is not accessed during sign-in. You will separately approve ChatGPT access and grant camera permission when you open the camera test.</div>
+<div class="foot">Your camera is not accessed during sign-in. Your camera is accessed only when you open a camera workspace and choose to start it.</div>
 </main>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.90.1";
@@ -45,7 +45,7 @@ const SUPABASE_KEY="sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3";
 const BASE="/cam-era/";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const params=new URLSearchParams(location.search);
-const requestedRedirect=params.get("redirect")||new URL(BASE+"test.html",location.origin).href;
+const requestedRedirect=params.get("redirect")||new URL(BASE+"camera.html",location.origin).href;
 function safeRedirect(value){
   try{const u=new URL(value,location.origin);return u.origin===location.origin&&u.pathname.startsWith(BASE)?u.href:new URL(BASE,location.origin).href;}
   catch{return new URL(BASE,location.origin).href;}
@@ -56,7 +56,7 @@ let mode="signin";
 function renderMode(){
   const signup=mode==="signup";
   $("heading").textContent=signup?"Create your Cam Era account":"Sign in to Cam Era";
-  $("intro").textContent=signup?"Create your private Cam Era account. You will use it to connect your camera to ChatGPT.":"Sign in to securely connect your camera to your ChatGPT conversation.";
+  $("intro").textContent=signup?"Create your private Cam Era account.":"Sign in to your Cam Era account.";
   $("submit").textContent=signup?"Create account":"Sign in";
   $("switchText").textContent=signup?"Already have an account?":"New to Cam Era?";
   $("toggle").textContent=signup?"Sign in":"Create an account";
