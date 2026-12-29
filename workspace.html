@@ -475,7 +475,7 @@ if(!blob)throw new Error("Could not create edited image");
 showBlob(blob,"image");
 state("Photo adjusted");
 const labels={brighter:"brightened",darker:"darkened",contrast:"given stronger contrast",grayscale:"converted to black and white",warm:"given a warmer colour tone",cool:"given a cooler colour tone","rotate-left":"rotated left","rotate-right":"rotated right",original:"restored to the original"};
-message("assistant","I've "+labels[mode]+". You can ask for another adjustment, or say “restore original” to start again.");
+message("assistant","I've "+labels[mode]+". You can ask for another adjustment, or say “restore original” to start again.",blob);
 }catch(e){state("Edit unavailable");message("assistant","I couldn't apply that adjustment. Please capture the photo again and retry.")}
 }
 async function createAppearancePreview(mode){
@@ -505,7 +505,7 @@ ctx.fillStyle="#b5e9f3";ctx.fillRect(panelW-2,0,4,panelH);
 const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.94));
 if(!blob)throw new Error("Preview could not be created");
 showBlob(blob,"image");state("Look comparison ready");
-message("assistant","Here's the original beside the "+(labels[mode]||"edited")+" finish. This changes the photo's overall colour and tone, not facial features or hairstyle. You can long-press the comparison to save it.");
+message("assistant","Here's the original beside the "+(labels[mode]||"edited")+" finish. This changes the photo's overall colour and tone, not facial features or hairstyle. You can long-press the comparison to save it.",blob);
 }catch(error){state("Preview unavailable");message("assistant","I couldn't prepare that look comparison. Please capture the portrait again and retry.")}
 finally{if(sourceUrl)URL.revokeObjectURL(sourceUrl)}
 }
@@ -544,7 +544,7 @@ ctx.fillStyle="#c5d8e4";ctx.font="500 24px -apple-system, sans-serif";ctx.fillTe
 const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
 if(!blob)throw new Error("Poster render failed");
 showBlob(blob,"image");state("Event artwork ready");
-message("assistant","Your event artwork is ready. You can long-press the image to save it. Capture a photo first if you want it used as the background.");
+message("assistant","Your event artwork is ready. You can long-press the image to save it. Capture a photo first if you want it used as the background.",blob);
 }catch(error){state("Design unavailable");message("assistant","I couldn't create the event artwork this time. Please try a shorter description or capture a photo again.")}
 }
 async function handlePhoneUpload(file){
