@@ -52,7 +52,7 @@ function safeRedirect(value){
 }
 const target=safeRedirect(requestedRedirect);
 const $=id=>document.getElementById(id);
-let mode="signin";
+let mode=params.get("mode")==="signup"?"signup":"signin";
 function renderMode(){
   const signup=mode==="signup";
   $("heading").textContent=signup?"Create your Cam Era account":"Sign in to Cam Era";
@@ -100,6 +100,7 @@ $("form").addEventListener("submit",async event=>{
     button.disabled=false;
   }
 });
+renderMode();
 try{
   const {data,error}=await supabase.auth.getSession();
   if(error)throw error;
