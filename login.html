@@ -45,7 +45,7 @@ const SUPABASE_KEY="sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3";
 const BASE="/cam-era/";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const params=new URLSearchParams(location.search);
-const requestedRedirect=params.get("redirect")||new URL(BASE,location.origin).href;
+const requestedRedirect=params.get("redirect")||new URL(BASE+"test.html",location.origin).href;
 function safeRedirect(value){
   try{const u=new URL(value,location.origin);return u.origin===location.origin&&u.pathname.startsWith(BASE)?u.href:new URL(BASE,location.origin).href;}
   catch{return new URL(BASE,location.origin).href;}
