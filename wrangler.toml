@@ -3,4 +3,9 @@ main = "worker/src/index.js"
 compatibility_date = "2026-12-28"
 workers_dev = true
 
-[ai]\nbinding = "AI"\n\n[vars]\nSUPABASE_MCP_URL = "https://daijqzghdydvmugogdky.supabase.co/functions/v1/cam-era-mcp"\nSUPABASE_ANON_KEY = "sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3"\n
+[ai]
+binding = "AI"
+
+[vars]
+SUPABASE_MCP_URL = "https://daijqzghdydvmugogdky.supabase.co/functions/v1/cam-era-mcp"
+SUPABASE_ANON_KEY = "sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3"
