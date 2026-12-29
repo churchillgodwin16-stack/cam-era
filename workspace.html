@@ -90,7 +90,7 @@ area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$
 }
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 async function loadObjectDetector(){
 if(window.cocoSsd&&window.tf)return window.cocoSsd;
@@ -188,6 +188,37 @@ const labels={brighter:"brightened",darker:"darkened",contrast:"given stronger c
 message("assistant","I've "+labels[mode]+". You can ask for another adjustment, or say “restore original” to start again.");
 }catch(e){state("Edit unavailable");message("assistant","I couldn't apply that adjustment. Please capture the photo again and retry.")}
 }
+async function createAppearancePreview(mode){
+if(!originalPhotoBlob){message("assistant","Please start the camera and capture a clear portrait first. Then ask me to preview a look.");return}
+state("Preparing look comparison…");
+let sourceUrl="";
+try{
+sourceUrl=URL.createObjectURL(originalPhotoBlob);
+const img=new Image();
+await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=sourceUrl});
+const canvas=document.createElement("canvas");canvas.width=1400;canvas.height=1000;
+const ctx=canvas.getContext("2d");
+const panelW=700,panelH=1000;
+const drawFit=(filter,x)=>{
+const scale=Math.max(panelW/img.naturalWidth,panelH/img.naturalHeight);
+const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ctx.save();ctx.beginPath();ctx.rect(x,0,panelW,panelH);ctx.clip();
+ctx.filter=filter;ctx.drawImage(img,x+(panelW-w)/2,(panelH-h)/2,w,h);ctx.restore();
+};
+const filters={natural:"none",warm:"sepia(.2) saturate(1.12) brightness(1.04)",cool:"saturate(.92) hue-rotate(9deg) contrast(1.04)",soft:"brightness(1.08) contrast(.88) saturate(.9)",monochrome:"grayscale(1) contrast(1.08)"};
+const labels={natural:"ORIGINAL",warm:"WARM PORTRAIT",cool:"COOL TONE",soft:"SOFT STUDIO",monochrome:"MONOCHROME"};
+drawFit("none",0);drawFit(filters[mode]||filters.warm,panelW);
+ctx.fillStyle="rgba(4,14,24,.78)";ctx.fillRect(0,0,panelW,76);ctx.fillRect(panelW,0,panelW,76);
+ctx.fillStyle="#f2f8fc";ctx.font="600 25px -apple-system, sans-serif";ctx.textAlign="left";
+ctx.fillText("ORIGINAL",35,48);ctx.fillText(labels[mode]||"WARM PORTRAIT",panelW+35,48);
+ctx.fillStyle="#b5e9f3";ctx.fillRect(panelW-2,0,4,panelH);
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.94));
+if(!blob)throw new Error("Preview could not be created");
+showBlob(blob,"image");state("Look comparison ready");
+message("assistant","Here's the original beside the "+(labels[mode]||"edited")+" finish. This changes the photo's overall colour and tone, not facial features or hairstyle. You can long-press the comparison to save it.");
+}catch(error){state("Preview unavailable");message("assistant","I couldn't prepare that look comparison. Please capture the portrait again and retry.")}
+finally{if(sourceUrl)URL.revokeObjectURL(sourceUrl)}
+}
 function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
 const words=text.split(/\s+/);let line="",lines=0;
 for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;lines++;if(lines>=maxLines-1)break}else line=test}
@@ -228,6 +259,18 @@ message("assistant","Your event artwork is ready. You can long-press the image t
 }
 function run(text){
 const t=text.toLowerCase();
+if(key==="appearance-studio"){
+if(/restore|reset|original|undo/.test(t)){if(!originalPhotoBlob)return "Capture a portrait first. There is no original image to restore yet.";showBlob(originalPhotoBlob,"image");state("Original portrait");return "I've restored the original portrait."}
+let mode=null;
+if(/warm|warmer|golden/.test(t))mode="warm";
+else if(/cool|cooler/.test(t))mode="cool";
+else if(/soft|studio|gentle/.test(t))mode="soft";
+else if(/black and white|monochrome|grayscale|greyscale/.test(t))mode="monochrome";
+else if(/natural|original look/.test(t))mode="natural";
+if(mode){createAppearancePreview(mode);return "Preparing the "+mode+" portrait comparison."}
+if(/hair|hairstyle|haircut|fade|braid|wig|bob|locs|dread/.test(t))return "I can help you explore hairstyle ideas, but realistic hairstyle replacement on your portrait needs a dedicated virtual try-on model that isn't connected yet. I won't fake that edit. The portrait look-comparison tools are ready now.";
+if(/look|preview|compare|appearance|style|help|what can you do/.test(t))return "Capture a clear portrait, then ask for a warm, cool, soft-studio, monochrome or natural comparison. The original and edited finish will appear side by side.";
+}
 if(key==="event-studio"&&/create|make|design|poster|flyer|invitation|invite|event graphic/.test(t)){
 createEventArtwork(text);return "Creating your event artwork.";
 }
