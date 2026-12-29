@@ -737,7 +737,7 @@ function isDirectCamEraTask(value){
  if(/save this|save creation|keep this|brighten|make it brighter|darken|make it darker|contrast|black and white|grayscale|greyscale|rotate left|rotate right|read this|read the text|scan this|extract text|what does it say|measure this|measure the|measurement|estimate the size|dimensions|warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait|compare portrait|poster|flyer|invitation|event graphic|start recording|stop recording|mark moment|start watching|stop watching|show snapshots|clear snapshots|open gallery|show creations|my creations|delete this/.test(t))return true;
  const hasMedia=!!lastBlob;
  if(/^(what do you see|what is this|identify this|describe this|count objects|how many objects|read this|scan this)[?.! ]*$/.test(t))return true;
- if(hasMedia&&/(this image|this photo|the photo|the image|the picture|in this picture|in this image|in this photo|how many (objects|people|chairs|cars|items)|count (the|these|all)|identify (the|these|this)|describe (the|this)|what do you see|what is in (this|the))/.test(t))return true;
+ if(hasMedia&&/(this image|this photo|the photo|the image|the picture|in this picture|in this image|in this photo|how many (objects|people|chairs|cars|items)|count (the|these|all)|identify (the|these|this)|describe (the|this)|what do you see|what is in (this|the)|what'?s in (this|the) (picture|photo|image)|tell me what you see|tell me what is in (this|the))/.test(t))return true;
  return false;
 }
 async function askCamEraAssistant(){
