@@ -86,11 +86,11 @@ function syncWidgetStatus(){
 $("widget").addEventListener("load",syncWidgetStatus);
 setInterval(syncWidgetStatus,500);
 $("capture").addEventListener("click",async()=>{
- $("capture").disabled=true;$("result").textContent="Requesting a fresh image from the active camera…";status("Waiting for the camera widget to capture and return a new frame.");
+ $("capture").disabled=true;const captureStarted=performance.now();$("result").textContent="Looking through the live camera…";status("Waiting for the fresh view.");
  try{
   const out=await mcp("tools/call",{name:"capture_current_view",arguments:{}});
-  const content=out.result?.content||[];const image=content.find(x=>x.type==="image");
-  if(image){const img=document.createElement("img");img.className="result";img.alt="Fresh image returned by Cam Era MCP";img.src="data:"+(image.mimeType||"image/jpeg")+";base64,"+image.data;$("result").replaceChildren(img);mark(5,"Fresh camera frame captured and returned by MCP",true);status("SUCCESS: the real Cam Era widget captured a fresh image and the real MCP server returned it.");}
+  const elapsed=((performance.now()-captureStarted)/1000).toFixed(2);const content=out.result?.content||[];const image=content.find(x=>x.type==="image");
+  if(image){$("result").textContent="Fresh view received in "+elapsed+" seconds. Image delivered privately for visual analysis (not displayed here).";mark(5,"Fresh view returned in "+elapsed+" seconds",true);status("SUCCESS: Cam Era returned the fresh view. The image remains hidden from this test display.");}
   else{const txt=content.map(x=>x.text||"").join(" ");$("result").textContent=txt||"MCP returned no image.";mark(5,"Capture did not return an image: "+txt,false);status("Image delivery did not complete. Check the widget status and retry.");}
  }catch(e){$("result").textContent=e.message;mark(5,"Capture and image return failed: "+e.message,false);status("MCP capture test failed.");}
  finally{$("capture").disabled=false;}
