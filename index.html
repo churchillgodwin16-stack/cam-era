@@ -7,12 +7,12 @@
 <meta name="description" content="A new way to see things through your camera. Read, scan, edit, record, count and measure in Cam Era.">
 <title>Cam Era — A New Way to See Through Your Camera</title>
 <style>
-:root{color-scheme:dark;--bg:#071321;--panel:#10243a;--line:#29445f;--text:#f4f8ff;--muted:#b5c8d9;--blue:#8cddff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#071321;--panel:#10243a;--line:#29445f;--text:#f4f8ff;--muted:#b5c8d9;--blue:#8cddff;--cam:#8cddff;--era:#86e0b0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50% -18%,#1d4565 0,#0b1c2e 43%,var(--bg) 78%)}a{color:inherit;text-decoration:none}
 .shell{width:min(1160px,100%);margin:auto;padding:18px 22px 48px}
-.topbar{height:48px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.history-home{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;color:#f2f2f2;font-size:22px;flex:none}
-.brand{display:flex;align-items:center;gap:11px}.brandmark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e0f8ff,#72c9ee 58%,#267eae);display:grid;place-items:center;color:#06213a;box-shadow:0 8px 28px #1b9bdb35}.brandmark svg{width:27px;height:27px}.brandname{font-size:20px;font-weight:850;letter-spacing:-.6px}.brandline{font-size:9px;color:#9db6cc;letter-spacing:1.7px;margin-top:2px}
+.topbar{height:48px;display:flex;align-items:center;justify-content:flex-start;gap:14px}
+.history-home{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;color:#f2f2f2;font-size:22px;flex:none;background:transparent;border:0;padding:0}
+.brand{display:flex;align-items:center;gap:11px}.brandmark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e0f8ff,#72c9ee 58%,#267eae);display:grid;place-items:center;color:#06213a;box-shadow:0 8px 28px #1b9bdb35}.brandmark svg{width:27px;height:27px}.brandname{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand-cam{color:var(--cam)}.brand-era{color:var(--era)}.brandline{font-size:9px;color:#9db6cc;letter-spacing:1.7px;margin-top:2px}
 .topnote{font-size:10px;color:#b8d4e8;border:1px solid #34516b;background:#10263b;padding:8px 12px;border-radius:30px}
 .intro{padding:15px 0 12px;max-width:780px}.eyebrow{font-size:9px;letter-spacing:1.8px;color:#8cddff;font-weight:850;text-transform:uppercase}.intro h1{font-size:clamp(20px,2.7vw,27px);letter-spacing:-.65px;line-height:1.18;margin:6px 0 5px;max-width:760px;color:#d9edf8;font-weight:750}.intro p{font-size:11px;line-height:1.5;color:#a9bfd1;margin:0;max-width:740px}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0 9px}.sectionhead h2{font-size:14px;margin:0;letter-spacing:-.2px}.sectionhead p{font-size:10px;color:#91abc1;margin:3px 0 0}
@@ -40,7 +40,7 @@
 .workspace-copy h3{font-size:15px;line-height:1.3;font-weight:800;letter-spacing:-.2px;color:#eff8ff;margin:0 0 5px}
 .workspace-copy p{font-size:12px;line-height:1.55;color:#c0d1df;margin:0;max-width:310px}
 .workspace-copy .tooltag{display:inline-block;margin-top:7px;font-size:8px;letter-spacing:.8px;text-transform:uppercase;color:#8edcf8;font-weight:800}
-@media(max-width:760px){.shell{padding:13px 13px 38px}.topbar{height:42px}.brandmark{width:37px;height:37px;border-radius:11px}.brandname{font-size:18px}.topnote{display:none}.intro{padding:14px 0 10px}.intro h1{font-size:27px;letter-spacing:-.9px;margin:6px 0 4px}.intro p{font-size:10px;line-height:1.45}.sectionhead{margin:5px 0 8px}.sectionhead h2{font-size:12px}.sectionhead p{font-size:9px}.primary{grid-template-columns:1fr  .78fr;min-height:166px;border-radius:16px}.primarycopy{padding:13px 14px}.pill{font-size:7px;padding:5px 8px}.primary h3{font-size:21px;margin:9px 0 5px}.primarycopy p{font-size:9px;line-height:1.45}.openbtn{margin-top:9px;padding:8px 10px;font-size:9px}.cameraart{min-height:166px;background-position:48% center}.lensframe{width:104px;height:104px;border-width:5px}.cameraart:before{width:220px;height:220px}.lensframe:before{inset:9px}.lensframe:after{width:18px;height:18px;top:16px;left:18px}.workspaces{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}.workspace-card{height:112px}.workspace-copy{padding-top:1px}.workspace-copy h3{font-size:14px;margin-bottom:4px}.workspace-copy p{font-size:11px;line-height:1.5}.workspace-copy .tooltag{font-size:8px}}
+@media(max-width:760px){.shell{padding:13px 13px 38px}.topbar{height:42px}.brandmark{width:37px;height:37px;border-radius:11px}.brandname{font-size:18px}.intro{padding:14px 0 10px}.intro h1{font-size:27px;letter-spacing:-.9px;margin:6px 0 4px}.intro p{font-size:10px;line-height:1.45}.sectionhead{margin:5px 0 8px}.sectionhead h2{font-size:12px}.sectionhead p{font-size:9px}.primary{grid-template-columns:1fr  .78fr;min-height:166px;border-radius:16px}.primarycopy{padding:13px 14px}.pill{font-size:7px;padding:5px 8px}.primary h3{font-size:21px;margin:9px 0 5px}.primarycopy p{font-size:9px;line-height:1.45}.openbtn{margin-top:9px;padding:8px 10px;font-size:9px}.cameraart{min-height:166px;background-position:48% center}.lensframe{width:104px;height:104px;border-width:5px}.cameraart:before{width:220px;height:220px}.lensframe:before{inset:9px}.lensframe:after{width:18px;height:18px;top:16px;left:18px}.workspaces{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}.workspace-card{height:112px}.workspace-copy{padding-top:1px}.workspace-copy h3{font-size:14px;margin-bottom:4px}.workspace-copy p{font-size:11px;line-height:1.5}.workspace-copy .tooltag{font-size:8px}}
 @media(max-width:390px){.shell{padding-left:11px;padding-right:11px}.intro h1{font-size:25px}.primary{grid-template-columns:1fr .72fr;min-height:158px}.primarycopy{padding:11px}.primary h3{font-size:19px}.primarycopy p{font-size:8.5px}.cameraart{min-height:158px}.lensframe{width:92px;height:92px}}
 @media(min-width:761px){.primary{min-height:205px}.tool{min-height:155px}}
 </style>
@@ -48,12 +48,13 @@
 <body>
 <div class="shell">
 <header class="topbar">
-<a class="brand" href="./" aria-label="Cam Era home"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 8.5h3.2l1.6-2.2h7.4l1.6 2.2h3.2A1.5 1.5 0 0 1 22 10v8.2a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.2V10a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="14" r="4.1"/><circle cx="12" cy="14" r="2.1"/><path d="M18.3 11h.01"/></svg></span><span><span class="brandname">Cam Era</span><span class="brandline">YOUR CAMERA, REIMAGINED</span></span></a>
-<div class="topnote">A new way to see things through your camera</div>
+<a class="history-home" href="workspace.html?category=smart-camera&amp;history=open" aria-label="Open conversation history" title="Conversation history">☰</a>
+<a class="brand" href="./" aria-label="Cam Era home"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 8.5h3.2l1.6-2.2h7.4l1.6 2.2h3.2A1.5 1.5 0 0 1 22 10v8.2a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.2V10a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="14" r="4.1"/><circle cx="12" cy="14" r="2.1"/><path d="M18.3 11h.01"/></svg></span><span><span class="brandname"><span class="brand-cam">Cam</span> <span class="brand-era">Era</span></span><span class="brandline">YOUR CAMERA, REIMAGINED</span></span></a>
+
 </header>
 <section class="intro">
 <div class="eyebrow">THE CAM ERA EXPERIENCE</div>
-<h1>A new way to see things through your camera.</h1>
+
 <p>Point your camera at something. Read the words, scan a code, change a photo, record an event, or count and measure what is in front of you.</p>
 </section>
 <div class="sectionhead"><div><h2>Start with your camera</h2><p>Take a picture, record a video, or tell Cam Era what you want to do.</p></div></div>
