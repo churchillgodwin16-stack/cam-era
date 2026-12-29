@@ -79,7 +79,7 @@ jobs:
             sessionId = response.headers.get("mcp-session-id") || sessionId;
             let message;
             if ((response.headers.get("content-type") || "").includes("text/event-stream")) {
-              const events = raw.split(/\\r?\\n/).filter(x => x.startsWith("data:"))
+              const events = raw.split(/\r?\n/).filter(x => x.startsWith("data:"))
                 .map(x => JSON.parse(x.slice(5).trim()));
               message = events.find(x => x.id === requestId);
             } else {
