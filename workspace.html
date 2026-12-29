@@ -94,6 +94,97 @@ let chatDbPromise=null,chatOwnerKey="guest",chatUserId=null,chatReady=false,chat
 function appendMessage(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
 function message(role,text,mediaBlob){appendMessage(role,text);if(chatReady&&!chatRestoring)queueChatMessage(role,text,mediaBlob||null)}
 function state(text){$("resultState").textContent=text}
+
+function chatUuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"chat-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}
+function openChatDB(){
+ if(!window.indexedDB)return Promise.reject(new Error("Local chat storage is unavailable."));
+ if(chatDbPromise)return chatDbPromise;
+ chatDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open("cam-era-chat-history",1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("conversations"))db.createObjectStore("conversations",{keyPath:"id"});if(!db.objectStoreNames.contains("messages")){const store=db.createObjectStore("messages",{keyPath:"id"});store.createIndex("conversationId","conversationId",{unique:false})}};
+  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();chatDbPromise=null};resolve(db)};
+  request.onerror=()=>{chatDbPromise=null;reject(request.error)};
+  request.onblocked=()=>{chatDbPromise=null;reject(new Error("Chat history is open in another tab."))};
+ });
+ return chatDbPromise;
+}
+function localChatPut(storeName,value){return openChatDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(storeName,"readwrite");tx.objectStore(storeName).put(value);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Chat save interrupted."))}))}
+function localChatGetAll(storeName){return openChatDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(storeName,"readonly"),req=tx.objectStore(storeName).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)}))}
+function localChatMessages(id){return openChatDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction("messages","readonly"),req=tx.objectStore("messages").index("conversationId").getAll(id);req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>a.createdAt-b.createdAt));req.onerror=()=>reject(req.error)}))}
+function activeChatStorageKey(){return "cam-era-active-chat:"+chatOwnerKey}
+function currentChatRecord(){return {id:currentConversationId,ownerKey:chatOwnerKey,user_id:chatUserId,title:currentConversationTitle,category:key,createdAt:Date.now(),updatedAt:Date.now()}}
+async function persistChatRecord(){
+ if(!currentConversationId)return;
+ const record=currentChatRecord();await localChatPut("conversations",record);
+ if(chatClient&&chatUserId){const {error}=await chatClient.from("cam_era_conversations").upsert({id:record.id,user_id:chatUserId,title:record.title,category:record.category,updated_at:new Date(record.updatedAt).toISOString()},{onConflict:"id"});if(error)throw error}
+}
+async function persistChatMessage(role,text,mediaBlob){
+ if(!currentConversationId)return;
+ const id=chatUuid(),createdAt=Date.now(),mediaType=mediaBlob?(mediaBlob.type&&mediaBlob.type.startsWith("video/")?"video":"image"):null;
+ const row={id,conversationId:currentConversationId,ownerKey:chatOwnerKey,role,content:String(text||""),mediaBlob:mediaBlob||null,mediaType,createdAt};
+ await localChatPut("messages",row);
+ const convs=await localChatGetAll("conversations"),current=convs.find(x=>x.id===currentConversationId);
+ if(current){if(role==="user"&&current.title==="New conversation")current.title=String(text||"").replace(/\s+/g," ").slice(0,58)||"New conversation";current.updatedAt=createdAt;current.category=key;await localChatPut("conversations",current);currentConversationTitle=current.title}
+ if(chatClient&&chatUserId){
+  await persistChatRecord();let mediaPath=null;
+  if(mediaBlob){
+   const type=mediaBlob.type||"",ext=type.includes("png")?"png":type.includes("webp")?"webp":type.includes("quicktime")?"mov":type.includes("webm")?"webm":type.startsWith("video/")?"mp4":"jpg";
+   mediaPath=chatUserId+"/"+currentConversationId+"/"+id+"."+ext;
+   const {error:uploadError}=await chatClient.storage.from("cam-era-chat-media").upload(mediaPath,mediaBlob,{contentType:type||"application/octet-stream",upsert:false});
+   if(uploadError)mediaPath=null;
+  }
+  const {error:insertError}=await chatClient.from("cam_era_messages").insert({id,conversation_id:currentConversationId,user_id:chatUserId,role,content:String(text||""),media_path:mediaPath,media_type:mediaPath?mediaType:null,created_at:new Date(createdAt).toISOString()});
+  if(insertError)throw insertError;
+ }
+}
+function queueChatMessage(role,text,mediaBlob){chatWriteQueue=chatWriteQueue.then(()=>persistChatMessage(role,text,mediaBlob)).then(()=>refreshChatHistory()).catch(error=>console.warn("Cam Era chat history save:",error))}
+async function refreshChatHistory(){
+ let local=[];try{local=(await localChatGetAll("conversations")).filter(x=>x.ownerKey===chatOwnerKey)}catch(error){}
+ let cloud=[];
+ if(chatClient&&chatUserId){const {data,error}=await chatClient.from("cam_era_conversations").select("id,user_id,title,category,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);if(!error)cloud=(data||[]).map(x=>({id:x.id,ownerKey:chatOwnerKey,user_id:x.user_id,title:x.title,category:x.category,createdAt:new Date(x.created_at).getTime(),updatedAt:new Date(x.updated_at).getTime(),cloud:true}))}
+ const merged=new Map();for(const item of local)merged.set(item.id,item);for(const item of cloud)merged.set(item.id,{...(merged.get(item.id)||{}),...item,cloud:true});
+ chatConversations=[...merged.values()].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderChatHistory();
+}
+function renderChatHistory(){
+ const list=$("historyList");list.replaceChildren();
+ if(!chatConversations.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="Your conversations will appear here as you chat.";list.appendChild(empty);return}
+ for(const item of chatConversations){const button=document.createElement("button");button.type="button";button.className="history-entry"+(item.id===currentConversationId?" active":"");const title=document.createElement("span");title.textContent=item.title||"New conversation";const date=document.createElement("small");date.textContent=new Date(item.updatedAt||Date.now()).toLocaleDateString(undefined,{month:"short",day:"numeric"});button.append(title,date);button.addEventListener("click",()=>{closeHistory();restoreChatConversation(item.id)});list.appendChild(button)}
+}
+function openHistory(){$("historyScrim").classList.add("open");$("historyDrawer").classList.add("open")}
+function closeHistory(){$("historyScrim").classList.remove("open");$("historyDrawer").classList.remove("open")}
+function resetVisualForChat(){
+ lastBlob=null;originalPhotoBlob=null;lastDetections=[];calibrationPoints=[];calibrationPixels=null;calibration=null;measurementMode=false;
+ if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}
+ live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("cameraEmpty").innerHTML="<strong>Your visual space</strong><span>Camera views, captured images and visual results will appear here.</span>";state("Ready");
+}
+async function restoreChatConversation(id){
+ try{
+  chatRestoring=true;currentConversationId=id;
+  const local=(await localChatMessages(id)).filter(x=>x.ownerKey===chatOwnerKey);let cloud=[];
+  if(chatClient&&chatUserId){const {data,error}=await chatClient.from("cam_era_messages").select("id,conversation_id,role,content,media_path,media_type,created_at").eq("conversation_id",id).order("created_at",{ascending:true});if(!error)cloud=(data||[]).map(x=>({id:x.id,conversationId:id,ownerKey:chatOwnerKey,role:x.role,content:x.content,mediaPath:x.media_path,mediaType:x.media_type,createdAt:new Date(x.created_at).getTime()}))}
+  const merged=new Map();for(const row of cloud)merged.set(row.id,row);for(const row of local)merged.set(row.id,{...(merged.get(row.id)||{}),...row});const rows=[...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);
+  const conv=chatConversations.find(x=>x.id===id);currentConversationTitle=conv?.title||"Conversation";$("messages").replaceChildren();resetVisualForChat();let latestBlob=null,latestType=null;
+  for(const row of rows){appendMessage(row.role,row.content);let blob=row.mediaBlob||null;if(!blob&&row.mediaPath&&chatClient){const {data,error}=await chatClient.storage.from("cam-era-chat-media").download(row.mediaPath);if(!error)blob=data}if(blob){latestBlob=blob;latestType=row.mediaType||((blob.type||"").startsWith("video/")?"video":"image")}}
+  if(latestBlob){showBlob(latestBlob,latestType);if(latestType==="image")originalPhotoBlob=latestBlob}
+  if(!rows.length)appendMessage("assistant","This conversation is empty. Tell me what you would like to do.");
+  localStorage.setItem(activeChatStorageKey(),id);await refreshChatHistory();
+ }catch(error){appendMessage("assistant","I couldn't open that conversation just now. Please try again.");console.warn("Cam Era history restore:",error)}
+ finally{chatRestoring=false}
+}
+async function startNewChat(){
+ currentConversationId=chatUuid();currentConversationTitle="New conversation";localStorage.setItem(activeChatStorageKey(),currentConversationId);$("messages").replaceChildren();resetVisualForChat();
+ await persistChatRecord().catch(error=>console.warn("Cam Era new chat:",error));chatReady=true;
+ message("assistant","Hello! I'm Cam Era. What would you like to work on today? You can ask a question, share a photo or video, or tell me what you need. I'll choose the right tools while keeping you in this workspace.");await refreshChatHistory();
+}
+async function initializeChatHistory(){
+ try{
+  if(window.supabase&&window.supabase.createClient){chatClient=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await chatClient.auth.getSession();chatUserId=data?.session?.user?.id||null}
+  if(chatUserId){chatOwnerKey=chatUserId;$("historyFoot").textContent="Your chat history is private to your account and syncs when you sign in on another device."}
+  else{let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=chatUuid();localStorage.setItem("cam-era-guest-history-id",guest)}chatOwnerKey="guest:"+guest;$("historyFoot").textContent="History is saved privately in this browser. Sign in to sync conversations across devices."}
+  await openChatDB();await refreshChatHistory();const active=localStorage.getItem(activeChatStorageKey());const chosen=chatConversations.find(x=>x.id===active)||chatConversations[0];
+  if(chosen){await restoreChatConversation(chosen.id);chatReady=true}else await startNewChat();
+ }catch(error){console.warn("Cam Era chat history unavailable:",error);chatReady=true;if(!$("messages").children.length)appendMessage("assistant","Hello! I'm Cam Era. What would you like to work on today?")}
+}
 function showBlob(blob,type){
 lastBlob=blob;if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}const url=URL.createObjectURL(blob);activeDisplayUrl=url;live.style.display="none";$("resultContent").style.display="flex";$("cameraEmpty").style.display="none";const area=$("resultContent");area.replaceChildren();const node=document.createElement(type==="video"?"video":"img");node.src=url;
 if(type==="video"){node.controls=true;node.playsInline=true}else{
