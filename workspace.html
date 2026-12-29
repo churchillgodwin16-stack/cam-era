@@ -860,7 +860,7 @@ function startVoiceRecording(mode="manual"){
   const recorder={state:"recording",recognition:recognitionInstance,originalDraft:$("command").value.trim(),errorText:""};
   voiceRecorder=recorder;
   recognitionInstance.lang=navigator.language||"en-US";
-  recognitionInstance.continuous=true;
+  recognitionInstance.continuous=mode==="manual";
   recognitionInstance.interimResults=true;
   recognitionInstance.maxAlternatives=1;
   recognitionInstance.onstart=()=>{
@@ -882,6 +882,10 @@ function startVoiceRecording(mode="manual"){
    voiceRecognitionInterim=interimParts.join(" ").trim();
    const spoken=voiceRecognitionFinal||voiceRecognitionInterim;
    $("command").value=[recorder.originalDraft,spoken].filter(Boolean).join(" ").trim();
+   if(mode==="live"&&voiceRecognitionFinal){
+    recorder.state="stopping";
+    try{recognitionInstance.stop()}catch(error){}
+   }
   };
   recognitionInstance.onerror=event=>{
    if(event.error!=="aborted"&&event.error!=="no-speech"){
