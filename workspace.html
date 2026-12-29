@@ -90,9 +90,9 @@ const category=names[key]||"Camera Workspace";
 document.title=category+" · Cam Era";document.getElementById("categoryName").textContent=category;
 const $=id=>document.getElementById(id),live=$("live");let stream=null,facing="environment",lastBlob=null,originalPhotoBlob=null,recognition=null,mediaRecorder=null,recordedChunks=[],recordingStream=null,recordingTimer=null,recordingStartedAt=0,recordingBusy=false;
 let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[],calibrationPoints=[],calibrationPixels=null,calibration=null,measurementMode=false,watchActive=false,watchTimer=null,watchCanvas=null,watchContext=null,watchPrevious=null,lastMotionAt=0,watchDbPromise=null,creationDbPromise=null,creationItems=[],creationIndex=-1,activeDisplayUrl=null,creationSwipeStart=null;
-let chatDbPromise=null,chatOwnerKey="guest",chatUserId=null,chatReady=false,chatRestoring=false,chatWriteQueue=Promise.resolve(),currentConversationId=null,currentConversationTitle="New conversation",chatConversations=[],chatClient=null;
+let chatDbPromise=null,chatOwnerKey="guest",chatUserId=null,chatReady=false,chatRestoring=false,chatWriteQueue=Promise.resolve(),currentConversationId=null,currentConversationTitle="New conversation",chatConversations=[],chatClient=null,chatMediaItems=[],chatMediaIndex=-1;
 function appendMessage(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
-function message(role,text,mediaBlob){appendMessage(role,text);if(chatReady&&!chatRestoring)queueChatMessage(role,text,mediaBlob||null)}
+function message(role,text,mediaBlob){appendMessage(role,text);if(mediaBlob&&!chatRestoring){chatMediaItems.push({blob:mediaBlob,type:mediaBlob.type&&mediaBlob.type.startsWith("video/")?"video":"image"});chatMediaIndex=chatMediaItems.length-1}if(chatReady&&!chatRestoring)queueChatMessage(role,text,mediaBlob||null)}
 function state(text){$("resultState").textContent=text}
 
 function chatUuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"chat-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}
@@ -150,10 +150,16 @@ function renderChatHistory(){
  if(!chatConversations.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="Your conversations will appear here as you chat.";list.appendChild(empty);return}
  for(const item of chatConversations){const button=document.createElement("button");button.type="button";button.className="history-entry"+(item.id===currentConversationId?" active":"");const title=document.createElement("span");title.textContent=item.title||"New conversation";const date=document.createElement("small");date.textContent=new Date(item.updatedAt||Date.now()).toLocaleDateString(undefined,{month:"short",day:"numeric"});button.append(title,date);button.addEventListener("click",()=>{closeHistory();restoreChatConversation(item.id)});list.appendChild(button)}
 }
+function navigateChatMedia(direction){
+if(!chatMediaItems.length){message("assistant","There are no photos or videos attached to this conversation yet.");return}
+chatMediaIndex=(chatMediaIndex+direction+chatMediaItems.length)%chatMediaItems.length;
+const item=chatMediaItems[chatMediaIndex];originalPhotoBlob=item.type==="image"?item.blob:null;showBlob(item.blob,item.type);state((chatMediaIndex+1)+" of "+chatMediaItems.length+" chat attachments");
+message("assistant","Showing attachment "+(chatMediaIndex+1)+" of "+chatMediaItems.length+" from this conversation. You can now ask me to work on it.");
+}
 function openHistory(){$("historyScrim").classList.add("open");$("historyDrawer").classList.add("open")}
 function closeHistory(){$("historyScrim").classList.remove("open");$("historyDrawer").classList.remove("open")}
 function resetVisualForChat(){
- lastBlob=null;originalPhotoBlob=null;lastDetections=[];calibrationPoints=[];calibrationPixels=null;calibration=null;measurementMode=false;
+ chatMediaItems=[];chatMediaIndex=-1;lastBlob=null;originalPhotoBlob=null;lastDetections=[];calibrationPoints=[];calibrationPixels=null;calibration=null;measurementMode=false;
  if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}
  live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("cameraEmpty").innerHTML="<strong>Your visual space</strong><span>Camera views, captured images and visual results will appear here.</span>";state("Ready");
 }
@@ -164,7 +170,8 @@ async function restoreChatConversation(id){
   if(chatClient&&chatUserId){const {data,error}=await chatClient.from("cam_era_messages").select("id,conversation_id,role,content,media_path,media_type,created_at").eq("conversation_id",id).order("created_at",{ascending:true});if(!error)cloud=(data||[]).map(x=>({id:x.id,conversationId:id,ownerKey:chatOwnerKey,role:x.role,content:x.content,mediaPath:x.media_path,mediaType:x.media_type,createdAt:new Date(x.created_at).getTime()}))}
   const merged=new Map();for(const row of cloud)merged.set(row.id,row);for(const row of local)merged.set(row.id,{...(merged.get(row.id)||{}),...row});const rows=[...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);
   const conv=chatConversations.find(x=>x.id===id);currentConversationTitle=conv?.title||"Conversation";$("messages").replaceChildren();resetVisualForChat();let latestBlob=null,latestType=null;
-  for(const row of rows){appendMessage(row.role,row.content);let blob=row.mediaBlob||null;if(!blob&&row.mediaPath&&chatClient){const {data,error}=await chatClient.storage.from("cam-era-chat-media").download(row.mediaPath);if(!error)blob=data}if(blob){latestBlob=blob;latestType=row.mediaType||((blob.type||"").startsWith("video/")?"video":"image")}}
+  for(const row of rows){appendMessage(row.role,row.content);let blob=row.mediaBlob||null;if(!blob&&row.mediaPath&&chatClient){const {data,error}=await chatClient.storage.from("cam-era-chat-media").download(row.mediaPath);if(!error)blob=data}if(blob){latestBlob=blob;latestType=row.mediaType||((blob.type||"").startsWith("video/")?"video":"image");chatMediaItems.push({blob,type:latestType})}}
+  chatMediaIndex=chatMediaItems.length-1;
   if(latestBlob){showBlob(latestBlob,latestType);if(latestType==="image")originalPhotoBlob=latestBlob}
   if(!rows.length)appendMessage("assistant","This conversation is empty. Tell me what you would like to do.");
   localStorage.setItem(activeChatStorageKey(),id);await refreshChatHistory();
@@ -567,6 +574,8 @@ if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibratio
 }
 function run(text){
 const t=text.toLowerCase().trim();
+if(/^(next|next image|next photo|next video|next attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(1);return "Showing the next attachment in this conversation."}
+if(/^(previous|previous image|previous photo|previous video|previous attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(-1);return "Showing the previous attachment in this conversation."}
 if(/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings)[!,. ]*$/.test(t))return "Hello! It's good to have you here. I'm Cam Era. What would you like to do today? You can ask me something, share a photo or video, or tell me what you need. I'll work out which tools are useful.";
 if(/^(how are you|how are you doing|how is it going|what's up|whats up)[?.! ]*$/.test(t))return "I'm here and ready to help. How are you doing? What would you like us to work on?";
 if(/^(thanks|thank you|thanks a lot|many thanks)[!. ]*$/.test(t))return "You're very welcome. What else would you like me to help with?";
