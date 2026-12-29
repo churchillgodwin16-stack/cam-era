@@ -189,7 +189,7 @@ message("assistant","I've "+labels[mode]+". You can ask for another adjustment, 
 }catch(e){state("Edit unavailable");message("assistant","I couldn't apply that adjustment. Please capture the photo again and retry.")}
 }
 function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
-const words=text.split(/\\s+/);let line="",lines=0;
+const words=text.split(/\s+/);let line="",lines=0;
 for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;lines++;if(lines>=maxLines-1)break}else line=test}
 if(line&&lines<maxLines){if(ctx.measureText(line).width>maxWidth){while(line.length&&ctx.measureText(line+"…").width>maxWidth)line=line.slice(0,-1);line+="…"}ctx.fillText(line,x,y);lines++}
 return y+lineHeight;
@@ -210,7 +210,7 @@ const gradient=ctx.createLinearGradient(0,0,1080,1350);gradient.addColorStop(0,"
 ctx.strokeStyle="rgba(159,226,240,.18)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(900,190,270,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(900,190,210,0,Math.PI*2);ctx.stroke();
 }
 const shade=ctx.createLinearGradient(0,0,0,1350);shade.addColorStop(0,"rgba(3,12,20,.24)");shade.addColorStop(.35,"rgba(3,12,20,.42)");shade.addColorStop(1,"rgba(3,12,20,.94)");ctx.fillStyle=shade;ctx.fillRect(0,0,1080,1350);
-const lower=prompt.replace(/^.*?\\b(?:create|make|design)\\s+(?:a\\s+)?(?:poster|flyer|invitation|invite|event graphic)\\s*(?:for|about)?\\s*/i,"").trim()||prompt;
+const lower=prompt.replace(/^(?:please\s+)?(?:create|make|design)\s+(?:me\s+)?(?:a\s+)?(?:birthday|wedding|conference|concert|graduation|anniversary|party|seminar|workshop|launch|service|retreat|meeting)?\s*(?:poster|flyer|invitation|invite|event graphic)\s*(?:for|about)?\s*/i,"").trim()||prompt;
 const typeMatch=prompt.match(/birthday|wedding|conference|concert|graduation|anniversary|party|seminar|workshop|launch|service|retreat|meeting/i);
 const heading=typeMatch?typeMatch[0].toUpperCase():"YOU’RE INVITED";
 ctx.textAlign="left";ctx.fillStyle="#b9ecf5";ctx.font="600 25px -apple-system, sans-serif";ctx.fillText("CAM ERA  /  EVENT STUDIO",82,112);
