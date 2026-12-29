@@ -28,12 +28,12 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .message{max-width:88%;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .message.user{align-self:flex-end;color:#d9f3fb;background:#16364b;padding:8px 11px;border-radius:14px 14px 3px 14px}
 .message.assistant{align-self:flex-start;color:#c8d8e3;padding:4px 2px}
-.composer{flex:none;display:flex;align-items:center;gap:8px;padding:7px 0 calc(7px + env(safe-area-inset-bottom));background:var(--bg)}
-#command{min-width:0;flex:1;border:0;outline:0;background:#142433;color:#f1f8fc;border-radius:22px;padding:12px 15px;font-size:13px}
+.composer{flex:none;display:flex;align-items:center;gap:8px;padding:7px 0 calc(7px + env(safe-area-inset-bottom));background:transparent}
+#command{min-width:0;flex:1;border:1px solid #3a3a3a;outline:0;background:#303030;color:#f1f1f1;border-radius:24px;padding:13px 16px;font-size:14px}
 #command::placeholder{color:#8299aa}
-.composer button{width:39px;height:39px;flex:none;border:0;border-radius:50%;background:#172c3c;color:#dff5fd;font-size:17px}
+.composer button{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:#f2f2f2;font-size:17px;display:grid;place-items:center}
 .composer #send{background:#c9eff8;color:#082235;font-size:19px}
-.composer #uploadButton{background:#172c3c;color:#dff5fd;font-size:24px;font-weight:400;line-height:1}
+.composer #uploadButton{background:transparent;color:#f2f2f2;font-size:25px;font-weight:400;line-height:1}
 #fileUpload{display:none}
 @media(min-width:700px){.app{padding-left:24px;padding-right:24px}.camera-area{flex-basis:48%}}
 @media(max-height:700px){.camera-area{flex-basis:44%}}
@@ -58,7 +58,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <input id="fileUpload" type="file" accept="image/*,video/*" aria-label="Choose a photo or video">
 <button type="button" id="uploadButton" aria-label="Upload a photo or video" title="Choose a photo or video from your phone">＋</button>
 <input id="command" type="text" placeholder="Message Cam Era…" autocomplete="off" aria-label="Message Cam Era">
-<button type="button" id="voice" aria-label="Voice input">🎙</button>
+<button type="button" id="voice" aria-label="Voice input" title="Voice input"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"></path></svg></button>
 <button type="submit" id="send" aria-label="Send message">↑</button>
 </form>
 </main>
@@ -94,7 +94,7 @@ area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$
 }
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){if(mediaRecorder&&mediaRecorder.state!="inactive")mediaRecorder.stop();if(recordingTimer){clearTimeout(recordingTimer);recordingTimer=null}recordingStream?.getTracks().forEach(t=>{if(!stream?.getTracks().includes(t))t.stop()});recordingStream=null;stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}else if(key==="smart-camera")await analyzeObjects(blob)}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 function openCreationsDB(){
 if(creationDbPromise)return creationDbPromise;
@@ -429,29 +429,16 @@ if(!file)return;
 const isImage=file.type.startsWith("image/");
 const isVideo=file.type.startsWith("video/");
 if(!isImage&&!isVideo){message("assistant","Please choose an image or video file from your phone.");return}
-if(isVideo&&key!=="event-studio"&&key!=="my-creations"){
-message("assistant","I've received the video. Video review and saving are available in Event Studio and My Creations. Choose a photo here to use this category's image tools.");
-return
-}
-if(isVideo&&key!=="event-studio"&&key!=="my-creations"){
-message("assistant","Video upload is available in Event Studio and My Creations. Choose a photo here to use this category’s image tools.");
-return
-}
+
 lastBlob=file;
 if(isImage)originalPhotoBlob=file;
 else originalPhotoBlob=null;
 showBlob(file,isVideo?"video":"image");
 state(isVideo?"Uploaded video ready":"Uploaded photo ready");
-message("assistant","I've loaded your "+(isVideo?"video":"photo")+" from your phone. It is now in the visual workspace.");
-if(isVideo){
-message("assistant",key==="event-studio"?"You can review this clip here, then say “save this” to keep it in My Creations.":"You can review this clip and say “save this” to keep it in My Creations.");
-return
-}
-if(key==="read-scan")await readTextFromImage(file);
-else if(key==="smart-camera"||key==="count-measure"){
+message("assistant","Your "+(isVideo?"video":"photo")+" is now in the visual display. What would you like me to do with it?");
+if(isVideo&&key==="event-studio")state("Video ready · ask me to review or save it");
+if(isVideo&&key==="my-creations")state("Video ready · ask me to save or review it");
 if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}
-await analyzeObjects(file);
-}
 }
 function run(text){
 const t=text.toLowerCase();
@@ -505,7 +492,7 @@ else if(/cool|cooler|cool tone/.test(t))mode="cool";
 else if(/rotate left|turn left/.test(t))mode="rotate-left";
 else if(/rotate right|turn right/.test(t))mode="rotate-right";
 if(mode){editPhoto(mode);return "Applying that photo adjustment."}
-if(/edit|adjust|improve|enhance/.test(t))return "Capture a photo, then ask me to make it brighter or darker, increase contrast, make it black and white, apply a warm or cool tone, or rotate it.";
+if(/edit|adjust|improve|enhance|bright|dark|contrast|black and white|grayscale|greyscale|warm|cool|rotate/.test(t)){if(!originalPhotoBlob)return "Please upload or capture a photo first. Then I can apply brightness, contrast, colour-tone or rotation adjustments.";return "I can adjust this photo. Try “make it brighter”, “increase contrast”, “make it black and white”, “warm tone”, or “rotate right”."}
 }
 if(key==="count-measure"&&/count|how many|identify|detect|objects|people|person|measure|measurement|length|width|height|distance|reference/.test(t)){
 const reference=t.match(/(?:reference(?: object)?|known length|scale)\s*(?:is|=|measures?|of)?\s*(\d+(?:\.\d+)?)\s*(mm|millimeters?|cm|centimeters?|m|meters?|in|inches?|ft|feet)\b/i);
@@ -527,7 +514,7 @@ if(lastDetections.length)return "In the latest image I detected "+lastDetections
 if(detectorBusy)return "I'm still checking the latest photo. Please wait for the detection result.";
 return "Please start the camera and capture a clear image. I'll mark and count the objects I can recognise.";
 }
-if(key==="read-scan"&&/read|scan|extract text|what does it say/.test(t)){if(lastBlob){readTextFromImage(lastBlob);return "Reading the latest captured image now."}return "Please start the camera and capture the document or text you want me to read."}
+if(key==="read-scan"&&/read|scan|extract text|what does it say|translate|summari[sz]e|explain/.test(t)){if(lastBlob&&lastBlob.type.startsWith("image/")){readTextFromImage(lastBlob);return "Reading the text in the image now. I can extract visible English text; translation and deeper document interpretation are not connected yet."}return "Please upload or capture a document or image containing the text you want me to read."}
 if(/start camera|open camera/.test(t)){start();return "Opening the camera."}
 if(/stop camera|close camera/.test(t)){stop();return "Camera stopped."}
 if(/take (a )?photo|capture|take picture/.test(t)){capture();return "Taking a photo."}
@@ -535,12 +522,31 @@ if(/switch camera|front camera|selfie/.test(t)){switchCamera();return "Switching
 if(/show (the )?original/.test(t)){if(key==="photo-studio"&&originalPhotoBlob){showBlob(originalPhotoBlob,"image");return "Showing the original photo."}return "The original capture is shown in the visual-results area whenever you capture it."}
 if(key==="event-studio"&&/help|what can you do|video|record/.test(t))return "Event Studio can create an event poster from your description or a captured photo. For video, start the camera and say “start recording”. Say “mark moment” to save a still highlight, and “stop recording” to finish. Recordings are limited to 90 seconds and saved in My Creations on this device. Microphone permission is optional; without it, the video is saved without sound.";
 if(/help|what can you do/.test(t)){return "Choose any category to explore Cam Era. You can also ask about something outside its label; the category is a starting point, not a restriction."}
-return "I've received your request. This category's image-processing tools are being built out. I won't pretend to analyse or edit something until the required capability is available.";
+if(lastBlob&&lastBlob.type.startsWith("video/")&&key!=="event-studio"&&key!=="my-creations")return "I can display and hold this video here, but this category currently works with still images. I can help you choose an image-based action, or you can open Event Studio to record and save video clips.";
+const guidance={"smart-camera":"Ask me to identify or count recognisable objects in the latest photo. Say “analyse this” or “what do you see?”.","read-scan":"Ask me to read or extract visible English text from the photo. Say “read this”.","photo-studio":"Ask for a photo adjustment: brighter, darker, stronger contrast, black and white, warm or cool tone, or rotate left/right.","event-studio":"Ask me to create a poster or invitation, or say “start recording”, “mark moment”, and “stop recording” for a video clip.","count-measure":"Ask me to count objects, identify supported items, or estimate dimensions after setting a known-size reference in the image.","appearance-studio":"Ask for a warm, cool, soft-studio, monochrome or natural portrait comparison. Realistic hairstyle replacement is not connected yet.","watch-remember":"Say “start watching” to detect movement while this page stays open, “show snapshots” to review, or “stop watching”.","my-creations":"Say “save this”, “show creations”, “next”, “previous”, or “delete this” to manage saved photos and videos."};
+return guidance[key]||"Tell me what you want to do, and I’ll help where the available tools support it.";
 }
 $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
 $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);message("assistant",run(value))});
-$("voice").addEventListener("click",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$("command").focus();message("assistant","Voice recognition isn't available in this browser. Use the microphone on your phone keyboard to dictate.");return}if(recognition){recognition.stop();recognition=null;return}recognition=new SR();recognition.lang=navigator.language||"en-US";recognition.interimResults=true;recognition.onresult=e=>{let transcript="";for(let i=e.resultIndex;i<e.results.length;i++)transcript+=e.results[i][0].transcript;$("command").value=transcript};recognition.onerror=()=>{message("assistant","Voice input stopped. You can try again or use your keyboard microphone.");recognition=null};recognition.onend=()=>{recognition=null};recognition.start()});
+$("voice").addEventListener("click",()=>{
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(recognition){try{recognition.stop()}catch(e){}recognition=null;return}
+if(!SR){
+$("command").focus();
+$("command").placeholder="Speak using your keyboard microphone…";
+message("assistant","Tap the microphone on your phone keyboard to dictate. Your words will appear here before you send them.");
+return;
+}
+try{
+recognition=new SR();recognition.lang=navigator.language||"en-NG";recognition.interimResults=true;recognition.continuous=false;
+let finalText="";
+recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}$("command").value=(finalText+" "+interim).trim()};
+recognition.onerror=()=>{recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","This browser stopped its built-in voice recognition. Use the microphone on your phone keyboard to dictate into the message field.");};
+recognition.onend=()=>{recognition=null;if(!$("command").value.trim()){$("command").focus();$("command").placeholder="Speak using your keyboard microphone…"}};
+recognition.start();
+}catch(error){recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","Voice recognition isn't available in this browser session. Use your phone keyboard microphone in the message field.");}
+});
 window.addEventListener("pagehide",()=>{watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
 })();
 </script>
