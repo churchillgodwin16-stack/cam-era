@@ -791,7 +791,7 @@ function stopVoiceMonitor(){
  if(voiceRecognitionSilenceTimer){clearTimeout(voiceRecognitionSilenceTimer);voiceRecognitionSilenceTimer=null}
  voiceAnalyser=null;voiceProcessor=null;voiceSource=null;
 }
-let voiceRecognitionFinal="",voiceRecognitionStopReason="manual",voiceRecognitionMode="manual";
+let voiceRecognitionFinal="",voiceRecognitionInterim="",voiceRecognitionStopReason="manual",voiceRecognitionMode="manual";
 function resetVoiceRecognitionButton(){
  $("voice").textContent="";
  $("voice").innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"></path></svg>';
@@ -809,7 +809,7 @@ function handleVoiceRecognitionEnd(recorder){
  if(recorder._handled)return;
  recorder._handled=true;
  const mode=voiceRecognitionMode,reason=voiceRecognitionStopReason;
- const finalText=voiceRecognitionFinal.trim();
+ const finalText=(voiceRecognitionFinal+voiceRecognitionInterim).trim();
  if(voiceRecorder===recorder)voiceRecorder=null;
  voiceTranscribing=false;
  resetVoiceRecognitionButton();
@@ -837,7 +837,7 @@ function startVoiceRecording(mode="manual"){
  }
  voiceRecognitionMode=mode;
  voiceRecognitionStopReason="manual";
- voiceRecognitionFinal="";
+ voiceRecognitionFinal="";voiceRecognitionInterim="";
  try{
   const recognition=new SpeechRecognitionClass();
   const recorder={state:"recording",recognition};
@@ -854,13 +854,14 @@ function startVoiceRecording(mode="manual"){
   };
   recognition.onresult=event=>{
    let interim="";
-   for(let i=0;i<event.results.length;i++){
+   for(let i=event.resultIndex;i<event.results.length;i++){
     const result=event.results[i];
     const phrase=result[0]?.transcript||"";
     if(result.isFinal)voiceRecognitionFinal+=phrase+(phrase.endsWith(" ")?"":" ");
     else interim+=phrase;
    }
-   const visible=(voiceRecognitionFinal+interim).trim();
+   voiceRecognitionInterim=interim;
+   const visible=(voiceRecognitionFinal+voiceRecognitionInterim).trim();
    $("command").value=visible;
    $("command").placeholder=interim?"Listening…":"Message Cam Era…";
    if(mode==="live"&&visible){
