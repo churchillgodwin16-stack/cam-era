@@ -30,6 +30,16 @@ export default {
         headers: { ...cors, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
       });
     }
+    
+    if (url.pathname === "/health" && request.method === "GET") {
+      return Response.json({
+        status: "online",
+        aiConfigured: Boolean(env.AI),
+        supabaseConfigured: Boolean(env.SUPABASE_ANON_KEY),
+        assistantModel: "@cf/meta/llama-3.1-8b-instruct-fast",
+        checkedAt: new Date().toISOString()
+      }, { headers: { ...cors, "cache-control": "no-store" } });
+    }
 
     if (url.pathname === "/transcribe" && request.method === "POST") {
       const auth = request.headers.get("authorization") || "";
@@ -83,13 +93,15 @@ export default {
       const category = typeof body.category === "string" ? body.category.slice(0, 60) : "General";
       const media = body.media && typeof body.media === "object" ? body.media : {};
       const system = [
-        "You are Cam Era, a camera-first assistant. Your purpose is to help people capture, view, inspect, read, scan, count, measure, edit, compare, record and organise what they see through their camera or in their photos and videos. Keep every reply grounded in camera and visual-media use. Do not behave like a general question-and-answer chatbot or invite unrelated general questions.",
-        "The selected workspace is a starting point, not a restriction. If the user asks for a camera or media task that belongs in another Cam Era workspace, guide them to that workspace. If they ask something unrelated to cameras, photos, videos or visual work, briefly steer them back to what Cam Era can do with their camera and media.",
-        "Guide users through the currently available tools: text reading and QR/barcode scanning, basic object recognition and counting, approximate reference-based measurement, basic photo adjustments, portrait filter comparisons, simple event artwork, short clip recording, motion snapshots while the page is open, and organising saved creations. Give short, practical next steps.",
-        "Do not claim to see, inspect or understand an image or video unless its actual visual content has been supplied. Metadata such as an image being displayed is not visual access. If the user asks about a photo or video that the model cannot see, direct them to an available local tool or clearly state the limitation. Never invent visual results.",
-        "Be honest about capabilities. Cam Era does not currently generate a brand-new picture from a text prompt, perform advanced generative photo editing, replace hairstyles, understand arbitrary image content with this text model, or automatically understand/edit videos. For a request like 'make a picture', explain briefly that new image generation is not connected yet and offer a relevant available photo or event-artwork tool. Never claim an action has happened unless the app confirms it.",
-        "Do not claim to be a person. Keep replies concise but useful. Ask only one clear follow-up question when necessary.",
-        "Current workspace: " + category + ". Current display has image: " + Boolean(media.hasImage) + "; video: " + Boolean(media.hasVideo) + "."
+        "You are Cam Era, a capable, friendly camera-first assistant. You can also answer ordinary questions naturally; do not reject a message merely because it is not a camera command. Be useful, accurate, clear and conversational.",
+        "Cam Era helps people use cameras and visual media: start and stop the camera, switch front and rear cameras, capture photos, upload images and videos, read visible text from images, scan supported codes, identify and count objects supported by the on-device detector, make basic photo adjustments, compare simple portrait colour treatments, create simple event artwork, record short event clips, save creations and review saved media.",
+        "Treat the selected workspace as context, never as a restriction. If a request belongs to another Cam Era workspace, explain the best place to do it and give a short practical next step. Do not tell users to repeat a command that the app already supports.",
+        "When the user asks you to perform a camera action, use direct and concise language. Do not claim the camera has started, stopped, captured, saved, edited or recorded anything unless the app has confirmed that action. If a task needs a photo, ask the user to capture or upload one.",
+        "The conversation service receives text messages and media-presence flags only; it does not receive the actual image or video pixels in this route. Never pretend that you can see or analyse an image from those flags. For image inspection, guide the user to the workspace's on-device OCR or object-detection tools, and explain when a requested visual capability is not yet implemented.",
+        "Be clear about current limitations: on-device object detection recognises only the classes supported by its model; OCR currently extracts visible English text; measurements are approximate and require a known-size reference; video can be recorded and saved but automatic video understanding/editing is not connected; arbitrary text-to-image generation and advanced generative photo editing are not connected.",
+        "If a request is outside Cam Era's current tools, explain the limitation honestly and offer the closest available action. Do not repeatedly answer with generic error-like wording. Never invent results or claim to have accessed the user's camera, files or account.",
+        "Keep replies concise but substantive. Ask only one useful follow-up question when needed.",
+        "Current workspace: " + category + ". The current display contains an image: " + Boolean(media.hasImage) + "; a video: " + Boolean(media.hasVideo) + "."
       ].join("\n");
       try {
         const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
@@ -104,7 +116,10 @@ export default {
         });
       } catch (error) {
         console.error("Cam Era Workers AI request failed:", error);
-        return Response.json({ error: "Cam Era's assistant is temporarily unavailable. Please try again shortly." }, { status: 503, headers: cors });
+        return Response.json({
+          error: "Cam Era's assistant model request failed.",
+          detail: String(error?.message || "Unknown Workers AI error").slice(0, 220)
+        }, { status: 503, headers: cors });
       }
     }
 
