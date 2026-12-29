@@ -814,14 +814,12 @@ function handleVoiceRecognitionEnd(recorder){
  if(voiceRecorder===recorder)voiceRecorder=null;
  voiceTranscribing=false;
  resetVoiceRecognitionButton();
- $("command").placeholder="Message Cam Era…";
  if(finalText){
   $("command").value=[recorder.originalDraft,finalText].filter(Boolean).join(" ").trim();
   $("command").focus();
  }else if(recorder.errorText){
   $("command").placeholder=recorder.errorText;
  }else if(mode==="manual"){
-  $("command").placeholder="No words captured. Tap the microphone to try again.";
  }
  voiceRecognitionFinal="";
  voiceRecognitionInterim="";
@@ -830,7 +828,6 @@ function startVoiceRecording(mode="manual"){
  if(voiceTranscribing||voiceRecorder)return;
  const SpeechRecognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognitionClass){
-  $("command").placeholder="Voice dictation is not supported in this browser.";
   return;
  }
  voiceRecognitionMode=mode;
@@ -848,7 +845,6 @@ function startVoiceRecording(mode="manual"){
   recognitionInstance.onstart=()=>{
    $("voice").textContent="■";
    $("voice").title="Stop dictation";
-   $("command").placeholder="Listening… your words will appear here";
   };
   recognitionInstance.onresult=event=>{
    let latestFinal="";
@@ -866,20 +862,16 @@ function startVoiceRecording(mode="manual"){
    }
    const visible=[recorder.originalDraft,voiceRecognitionFinal||voiceRecognitionInterim].filter(Boolean).join(" ").trim();
    $("command").value=visible;
-   $("command").placeholder="Message Cam Era…";
    if(latestFinal){
     recorder.state="stopping";
     try{recognitionInstance.stop()}catch(error){}
    }
   };
   recognitionInstance.onerror=event=>{
-   if(event.error==="aborted"||event.error==="no-speech")return;
-   console.warn("Cam Era speech recognition error:",event.error);
-   recorder.errorText=event.error==="not-allowed"||event.error==="service-not-allowed"
-    ?"Microphone permission or speech service unavailable. Check Safari website settings."
-    :event.error==="audio-capture"
-     ?"Safari could not capture microphone audio. Check microphone permission and try again."
-     :"Voice dictation stopped ("+event.error+"). Tap the microphone to retry.";
+   if(event.error!=="aborted"&&event.error!=="no-speech"){
+    console.warn("Cam Era speech recognition error:",event.error);
+    recorder.errorText=event.error;
+   }
   };
   recognitionInstance.onend=()=>handleVoiceRecognitionEnd(recorder);
   recognitionInstance.start();
@@ -887,7 +879,6 @@ function startVoiceRecording(mode="manual"){
   voiceRecorder=null;
   resetVoiceRecognitionButton();
   console.warn("Cam Era speech recognition could not start:",error);
-  $("command").placeholder="Cam Era couldn't start the microphone. Check Safari permission.";
  }
 }
 $("voiceMode").addEventListener("click",()=>{
