@@ -90,7 +90,7 @@ area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$
 }
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}else if(key==="smart-camera")await analyzeObjects(blob)}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 function openCreationsDB(){
 if(creationDbPromise)return creationDbPromise;
@@ -395,6 +395,10 @@ message("assistant","Your event artwork is ready. You can long-press the image t
 function run(text){
 const t=text.toLowerCase();
 if(/save this|save creation|keep this/.test(t)){saveCurrentCreation();return "Saving the current image in My Creations on this device."}
+if(key==="smart-camera"&&/what do you see|describe|identify|recognise|recognize|analyse|analyze|look at|what is in/.test(t)){
+if(lastBlob){if(detectorBusy)return "I'm still analysing the latest capture. Please wait for the result.";if(lastDetections.length)return "In the latest image I recognised "+summarizeDetections(lastDetections)+". These are the objects supported by my current detection model; it may miss small, hidden or unfamiliar items.";analyzeObjects(lastBlob);return "Checking the latest captured image for recognisable objects."}
+return "Please start the camera and capture the scene you want me to examine.";
+}
 if(key==="my-creations"){
 if(/save|keep|add to/.test(t)){saveCurrentCreation();return "Saving this image in My Creations."}
 if(/next|newer/.test(t)){showCreation(creationIndex<0?0:creationIndex+1);return "Opening the next saved creation."}
