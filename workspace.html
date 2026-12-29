@@ -203,7 +203,7 @@ area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$
 }
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){if(mediaRecorder&&mediaRecorder.state!="inactive")mediaRecorder.stop();if(recordingTimer){clearTimeout(recordingTimer);recordingTimer=null}recordingStream?.getTracks().forEach(t=>{if(!stream?.getTracks().includes(t))t.stop()});recordingStream=null;stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){lastDetections=[];showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){lastDetections=[];showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("user","Shared a photo",blob);message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 function openCreationsDB(){
 if(!window.indexedDB)return Promise.reject(new Error("This browser does not provide local storage."));
@@ -559,6 +559,7 @@ if(isImage)originalPhotoBlob=file;
 else originalPhotoBlob=null;
 showBlob(file,isVideo?"video":"image");
 state(isVideo?"Uploaded video ready":"Uploaded photo ready");
+message("user","Shared a "+(isVideo?"video":"photo"),file);
 message("assistant","Your "+(isVideo?"video":"photo")+" is now in the visual display. What would you like me to do with it?");
 if(isVideo&&key==="event-studio")state("Video ready · ask me to review or save it");
 if(isVideo&&key==="my-creations")state("Video ready · ask me to save or review it");
@@ -709,7 +710,11 @@ recognition.onend=()=>{recognition=null;if(!$("command").value.trim()){$("comman
 recognition.start();
 }catch(error){recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","Voice recognition isn't available in this browser session. Use your phone keyboard microphone in the message field.");}
 });
-if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}
+$("historyToggle").addEventListener("click",openHistory);
+$("historyClose").addEventListener("click",closeHistory);
+$("historyScrim").addEventListener("click",closeHistory);
+$("newChatButton").addEventListener("click",()=>{closeHistory();startNewChat()});
+initializeChatHistory().then(()=>{if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}});
 window.addEventListener("pagehide",()=>{watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
 })();
 </script>
