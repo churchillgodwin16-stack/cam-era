@@ -109,6 +109,7 @@ $("exploreSignUp").hidden=signed;
 $("exploreSignOut").hidden=!signed;
 $("exploreAccountStatus").textContent=signed?"Signed in as "+(user.email||"your account"):"Sign in or create an account to sync your conversations.";
 }
+renderExploreAccount(null);
 function goToAccount(mode){
 const target=new URL("login.html",location.href);target.searchParams.set("mode",mode);target.searchParams.set("redirect",location.href);location.assign(target.href);
 }
