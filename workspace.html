@@ -817,9 +817,6 @@ function handleVoiceRecognitionEnd(recorder){
  if(finalText){
   $("command").value=[recorder.originalDraft,finalText].filter(Boolean).join(" ").trim();
   $("command").focus();
- }else if(recorder.errorText){
-  $("command").placeholder=recorder.errorText;
- }else if(mode==="manual"){
  }
  voiceRecognitionFinal="";
  voiceRecognitionInterim="";
