@@ -757,7 +757,7 @@ async function askCamEraAssistant(){
  return responseData.reply;
 }
 function speakCamEraReply(text){if(!voiceModeActive||!window.speechSynthesis||!text)return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text).slice(0,2400));utterance.rate=1;utterance.pitch=1;utterance.volume=1;utterance.onstart=()=>{voiceSpeaking=true};utterance.onend=()=>{voiceSpeaking=false;if(voiceModeActive)setTimeout(()=>{if(voiceModeActive&&!voiceRecorder&&!voiceTranscribing)startVoiceRecording("live")},350)};utterance.onerror=()=>{voiceSpeaking=false};window.speechSynthesis.speak(utterance)}
-function isCameraCaptureRequest(value){return /\\b(?:take|capture|get)\\s+(?:a\\s+)?(?:shot|picture|photo|snapshot)\\b|\\b(?:take|capture)\\s+(?:a\\s+)?(?:picture|photo|shot)\\s+(?:of|from)\\s+(?:what|the|this|that)\\b|\\b(?:take|capture)\\s+(?:what|the scene|the view)\\s+(?:you|i)\\s+(?:can )?see\\b/i.test(String(value||"").trim())}
+function isCameraCaptureRequest(value){return /\b(?:take|capture|get)\s+(?:a\s+)?(?:shot|picture|photo|snapshot)\b|\b(?:take|capture)\s+(?:a\s+)?(?:picture|photo|shot)\s+(?:of|from)\s+(?:what|the|this|that)\b|\b(?:take|capture)\s+(?:what|the scene|the view)\s+(?:you|i)\s+(?:can )?see\b/i.test(String(value||"").trim())}
 async function respondToCamEra(value){
  if(isCameraCaptureRequest(value)){
   const captured=await capture();
