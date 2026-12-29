@@ -780,7 +780,7 @@ async function askCamEraAssistant(){
   body:JSON.stringify({category,media:{hasImage:!!(lastBlob&&lastBlob.type.startsWith("image/")),hasVideo:!!(lastBlob&&lastBlob.type.startsWith("video/"))},messages:history})
  });
  let responseData={};try{responseData=await response.json()}catch(e){}
- if(!response.ok||!responseData.reply)throw new Error((responseData.error||"Assistant service returned no reply.")+" (HTTP "+response.status+")");
+ if(!response.ok||!responseData.reply)throw new Error((responseData.error||"Assistant service returned no reply.")+(responseData.detail?" — "+responseData.detail:"")+" (HTTP "+response.status+")");
  return responseData.reply;
 }
 function speakCamEraReply(text){if(!voiceModeActive||!window.speechSynthesis||!text)return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text).slice(0,2400));utterance.rate=1;utterance.pitch=1;utterance.volume=1;utterance.onstart=()=>{voiceSpeaking=true};utterance.onend=()=>{voiceSpeaking=false;if(voiceModeActive)setTimeout(()=>{if(voiceModeActive&&!voiceRecorder&&!voiceTranscribing)startVoiceRecording("live")},350)};utterance.onerror=()=>{voiceSpeaking=false};window.speechSynthesis.speak(utterance)}
