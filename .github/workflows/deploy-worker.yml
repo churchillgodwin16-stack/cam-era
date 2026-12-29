@@ -2,7 +2,7 @@ name: Deploy Cam Era MCP Gateway
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign/smart-camera-platform]
     paths:
       - "worker/**"
       - "wrangler.toml"
