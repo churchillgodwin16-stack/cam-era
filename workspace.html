@@ -498,6 +498,7 @@ if(/measure|measurement|length|width|height|distance/.test(t)&&lastDetections.le
 const rows=lastDetections.map((item,i)=>{const w=item.bbox[2]/calibration.pxPerUnit,h=item.bbox[3]/calibration.pxPerUnit;return (i+1)+". "+item.class+": about "+w.toFixed(1)+" × "+h.toFixed(1)+" "+calibration.unit});
 return "Estimated image-plane dimensions (width × height):\n"+rows.join("\n")+"\nThese are bounding-box estimates, not certified measurements.";
 }
+if(/measure|measurement|length|width|height|distance/.test(t)&&lastDetections.length&&!calibration)return "To estimate dimensions, tap the two ends of a known-size object in this saved photo. Then tell me its real length, for example “reference is 10 cm”.";
 if(/what do you see|what is this|identify|recognise|recognize|count|how many|detect|objects|describe|analyse|analyze|measure|measurement|length|width|height|distance/.test(t)){analyzeObjects(lastBlob);return "Examining the selected saved photo for recognisable objects. If you want measurements, I'll first need to detect the objects and set a known-size reference."}
 }
 if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("video/")&&/play|watch|review|view/.test(t)){const video=$("resultContent").querySelector("video");if(video){video.play().catch(()=>{});return "Playing the selected saved video in the visual display."}}
