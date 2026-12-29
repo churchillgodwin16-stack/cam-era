@@ -792,6 +792,12 @@ function resizeComposer(){
  field.style.overflowY=field.scrollHeight>max?"auto":"hidden";
 }
 $("command").addEventListener("input",resizeComposer);
+$("command").addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){
+  event.preventDefault();
+  $("composer").requestSubmit();
+ }
+});
 window.addEventListener("resize",resizeComposer);
 $("command").addEventListener("focus",()=>appRoot.classList.add("keyboard-open"));
 $("command").addEventListener("blur",()=>appRoot.classList.remove("keyboard-open"));
@@ -801,6 +807,7 @@ function sendComposerMessage(){
  const value=$("command").value.trim();
  if(!value)return;
  $("command").value="";
+ resizeComposer();
  $("messages").querySelectorAll(".welcome").forEach(el=>el.remove());
  message("user",value);
  respondToCamEra(value);
