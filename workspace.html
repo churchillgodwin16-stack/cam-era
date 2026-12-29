@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071321">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000">
 <title>Cam Era Workspace</title>
 <style>
-:root{color-scheme:dark;--bg:#081522;--text:#edf6fc;--muted:#9aafbf;--cyan:#8cddf5;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#000000;--text:#edf6fc;--muted:#9aafbf;--cyan:#8cddf5;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}body{overflow:hidden}
 .app{height:100svh;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 15px env(safe-area-inset-bottom)}
 header{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.mark{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#b9f0fb,#55b7df);color:#082033;font-weight:900}.brand b{font-size:14px;letter-spacing:.1px}.back{color:#a9c4d4;text-decoration:none;font-size:12px}
 .category{flex:none;padding:5px 1px 10px;font-size:16px;font-weight:650;letter-spacing:-.3px}
-.camera-area{position:relative;flex:0 0 48%;min-height:220px;max-height:none;overflow:hidden;background:#080d12;border-radius:8px}
+.camera-area{position:relative;flex:0 0 48%;min-height:220px;max-height:none;overflow:hidden;background:#000000;border-radius:8px}
 #live{width:100%;height:100%;object-fit:cover;display:none;position:absolute;inset:0}#cameraEmpty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:#8fa7b8;font-size:12px;gap:12px}
 #cameraEmpty strong{font-size:14px;color:#e4f3fb;font-weight:550}
 .camera-actions{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;align-items:center;gap:18px}
@@ -20,7 +20,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 #liveState{position:absolute;top:12px;left:13px;font-size:10px;color:#d4eaf4;letter-spacing:.4px}
 .result-area{display:none}
 .result-head{position:absolute;top:10px;left:13px;right:13px;z-index:2;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#9bb4c5;pointer-events:none}
-#resultContent{position:absolute;inset:0;align-items:center;justify-content:center;padding:36px 10px 12px;overflow:auto;background:#080d12}
+#resultContent{position:absolute;inset:0;align-items:center;justify-content:center;padding:36px 10px 12px;overflow:auto;background:#000000}
 #resultContent img,#resultContent video{max-width:100%;max-height:100%;object-fit:contain}
 #resultPlaceholder{color:#718b9e;font-size:12px;text-align:center;padding:20px;line-height:1.6}
 .conversation{flex:1 1 0;min-height:0;max-height:none;display:flex;flex-direction:column;margin-top:12px}
@@ -38,7 +38,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 @media(min-width:700px){.app{padding-left:24px;padding-right:24px}.camera-area{flex-basis:48%}}
 @media(max-height:700px){.camera-area{flex-basis:44%}}
 </style>
-<style id="cam-era-page-background">/* CAMERA PAGE BACKGROUND */html,body{background-color:#212121!important;background-image:none!important}:root{background-color:#212121!important}</style></head>
+<style id="cam-era-pure-black-background">html,body,:root{background:#000000!important;background-color:#000000!important;background-image:none!important}</style></head>
 <body>
 <main class="app">
 <header><a class="brand" href="./"><span class="mark">C</span><b>Cam Era</b></a><a class="back" href="./">All categories</a></header>
@@ -70,11 +70,11 @@ const key=(params.get("category")||"smart-camera").toLowerCase();
 const category=names[key]||"Camera Workspace";
 document.title=category+" · Cam Era";document.getElementById("categoryName").textContent=category;
 const $=id=>document.getElementById(id),live=$("live");let stream=null,facing="environment",lastBlob=null,originalPhotoBlob=null,recognition=null,mediaRecorder=null,recordedChunks=[],recordingStream=null,recordingTimer=null,recordingStartedAt=0,recordingBusy=false;
-let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[],calibrationPoints=[],calibrationPixels=null,calibration=null,watchActive=false,watchTimer=null,watchCanvas=null,watchContext=null,watchPrevious=null,lastMotionAt=0,watchDbPromise=null,creationDbPromise=null,creationItems=[],creationIndex=-1;
+let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[],calibrationPoints=[],calibrationPixels=null,calibration=null,watchActive=false,watchTimer=null,watchCanvas=null,watchContext=null,watchPrevious=null,lastMotionAt=0,watchDbPromise=null,creationDbPromise=null,creationItems=[],creationIndex=-1,activeDisplayUrl=null,creationSwipeStart=null;
 function message(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
 function state(text){$("resultState").textContent=text}
 function showBlob(blob,type){
-lastBlob=blob;const url=URL.createObjectURL(blob);live.style.display="none";$("resultContent").style.display="flex";$("cameraEmpty").style.display="none";const area=$("resultContent");area.replaceChildren();const node=document.createElement(type==="video"?"video":"img");node.src=url;
+lastBlob=blob;if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}const url=URL.createObjectURL(blob);activeDisplayUrl=url;live.style.display="none";$("resultContent").style.display="flex";$("cameraEmpty").style.display="none";const area=$("resultContent");area.replaceChildren();const node=document.createElement(type==="video"?"video":"img");node.src=url;
 if(type==="video"){node.controls=true;node.playsInline=true}else{
 node.alt="Camera visual result";
 if(key==="count-measure"){
@@ -97,26 +97,31 @@ function stop(){if(mediaRecorder&&mediaRecorder.state!="inactive")mediaRecorder.
 async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){lastDetections=[];showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 function openCreationsDB(){
+if(!window.indexedDB)return Promise.reject(new Error("This browser does not provide local storage."));
 if(creationDbPromise)return creationDbPromise;
 creationDbPromise=new Promise((resolve,reject)=>{
+let settled=false;
+const fail=error=>{if(settled)return;settled=true;creationDbPromise=null;reject(error||new Error("Could not open local storage."))};
 const request=indexedDB.open("cam-era-creations",1);
 request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("items"))db.createObjectStore("items",{keyPath:"id",autoIncrement:true})};
-request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+request.onsuccess=()=>{if(settled){request.result.close();return}settled=true;const db=request.result;db.onversionchange=()=>{db.close();creationDbPromise=null};resolve(db)};
+request.onerror=()=>fail(request.error);
+request.onblocked=()=>fail(new Error("The creations library is busy in another tab. Close the other Cam Era tab and try again."));
 });
 return creationDbPromise;
 }
 async function saveCurrentCreation(){
-if(!lastBlob){message("assistant","Capture or create an image first. Then say “save this”.");return}
+if(!lastBlob){message("assistant","There is no photo or video in the visual display to save yet.");return}
 try{
-const db=await openCreationsDB();
+const db=await openCreationsDB(),mediaType=lastBlob.type&&lastBlob.type.startsWith("video/")?"video":"image";
 await new Promise((resolve,reject)=>{
 const tx=db.transaction("items","readwrite");
-tx.objectStore("items").add({blob:lastBlob,category,mediaType:lastBlob.type&&lastBlob.type.startsWith("video/")?"video":"image",createdAt:Date.now()});
-tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+tx.objectStore("items").add({blob:lastBlob,category,mediaType,createdAt:Date.now()});
+tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Save was interrupted."));
 });
-message("assistant","Saved this "+category+" "+(lastBlob.type&&lastBlob.type.startsWith("video/")?"video":"photo")+" in My Creations on this device.");
-state("Creation saved");
-}catch(error){message("assistant","I couldn't save this image on your device.")}
+state("Saved to My Creations");message("assistant","Saved this "+mediaType+" in My Creations on this device.");
+if(key==="my-creations"){creationItems=await loadCreations();await showCreation(0)}
+}catch(error){message("assistant","I couldn't save this item on your device. Check available storage and try again.");state("Save unavailable")}
 }
 async function saveCreationBlob(blob,mediaType,sourceCategory){
 try{const db=await openCreationsDB();await new Promise((resolve,reject)=>{const tx=db.transaction("items","readwrite");tx.objectStore("items").add({blob,category:sourceCategory||category,mediaType,createdAt:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});return true}catch(error){return false}
@@ -149,29 +154,38 @@ function stopEventRecording(){if(!mediaRecorder||mediaRecorder.state==="inactive
 async function loadCreations(){
 const db=await openCreationsDB();
 return new Promise((resolve,reject)=>{
-const tx=db.transaction("items","readonly");const req=tx.objectStore("items").getAll();
-req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+const tx=db.transaction("items","readonly"),req=tx.objectStore("items").getAll();
+req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
+req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error||new Error("Library read was interrupted."));
 });
+}
+function showCreationsEmpty(messageText){
+lastBlob=null;originalPhotoBlob=null;lastDetections=[];creationIndex=-1;
+if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}
+live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";
+$("cameraEmpty").innerHTML="<strong>Your saved creations</strong><span>"+messageText+"</span>";
+state("My Creations · empty");
 }
 async function showCreation(index){
 try{
-if(!creationItems.length)creationItems=await loadCreations();
-if(!creationItems.length){message("assistant","Your My Creations library is empty. Capture or create an image, then say “save this”.");return}
-creationIndex=Math.max(0,Math.min(index,creationItems.length-1));
-const item=creationItems[creationIndex];showBlob(item.blob,item.mediaType||(item.blob.type&&item.blob.type.startsWith("video/")?"video":"image"));
-state((creationIndex+1)+" of "+creationItems.length+" saved creations");
-message("assistant","Showing saved creation "+(creationIndex+1)+" of "+creationItems.length+". Saved "+new Date(item.createdAt).toLocaleString()+".");
-}catch(error){message("assistant","I couldn't open your saved creations on this device.")}
+creationItems=await loadCreations();
+if(!creationItems.length){showCreationsEmpty("Your photos and videos will appear here when you save them. Say “save this” whenever an item is in the visual display.");return}
+creationIndex=((index%creationItems.length)+creationItems.length)%creationItems.length;
+const item=creationItems[creationIndex],type=item.mediaType||(item.blob&&item.blob.type&&item.blob.type.startsWith("video/")?"video":"image");
+originalPhotoBlob=type==="image"?item.blob:null;lastDetections=[];calibrationPoints=[];calibrationPixels=null;calibration=null;
+showBlob(item.blob,type);state((creationIndex+1)+" of "+creationItems.length+" · "+(type==="video"?"Video":"Photo"));
+}catch(error){showCreationsEmpty("I couldn't open the saved library. Check that this browser allows website storage, then try again.");message("assistant","I couldn't open your saved creations on this device.")}
 }
 async function deleteCurrentCreation(){
-if(!creationItems.length)creationItems=await loadCreations();
-if(creationIndex<0||creationIndex>=creationItems.length){message("assistant","Open a saved creation first before deleting one.");return}
 try{
+creationItems=await loadCreations();
+if(creationIndex<0||creationIndex>=creationItems.length){message("assistant","Choose a saved photo or video in the visual display before deleting it.");return}
 const item=creationItems[creationIndex],db=await openCreationsDB();
-await new Promise((resolve,reject)=>{const tx=db.transaction("items","readwrite");tx.objectStore("items").delete(item.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
-creationItems=await loadCreations();creationIndex=Math.min(creationIndex,creationItems.length-1);
-if(creationItems.length)await showCreation(creationIndex);else{state("Library empty");message("assistant","The creation was deleted. Your library is now empty.");}
-}catch(error){message("assistant","I couldn't delete that saved creation.")}
+await new Promise((resolve,reject)=>{const tx=db.transaction("items","readwrite");tx.objectStore("items").delete(item.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Delete was interrupted."))});
+creationItems=await loadCreations();
+if(creationItems.length){await showCreation(Math.min(creationIndex,creationItems.length-1));message("assistant","Deleted that item. The next saved item is now in the visual display.");}
+else{showCreationsEmpty("Your library is now empty. Save a photo or video to see it here.");message("assistant","Deleted the item. Your My Creations library is now empty.");}
+}catch(error){message("assistant","I couldn't delete that saved item. Please try again.");}
 }
 function openWatchDB(){
 if(watchDbPromise)return watchDbPromise;
@@ -455,8 +469,26 @@ if(/save|keep|add to/.test(t)){saveCurrentCreation();return "Saving this image i
 if(/next|newer/.test(t)){showCreation(creationIndex<0?0:creationIndex+1);return "Opening the next saved creation."}
 if(/previous|older|back/.test(t)){showCreation(creationIndex<0?0:creationIndex-1);return "Opening the previous saved creation."}
 if(/delete|remove/.test(t)){deleteCurrentCreation();return "Deleting the current saved creation."}
-if(/show|open|view|gallery|library|list|my creations/.test(t)){showCreation(creationIndex<0?0:creationIndex);return "Opening your saved creations."}
-if(/help|what can you do/.test(t))return "Capture or create an image and say “save this” to keep it in your private My Creations library on this device. Say “show creations”, “next”, “previous” or “delete this” to manage saved items.";
+if(/show|open|view|gallery|library|list|my creations/.test(t)){showCreation(creationIndex<0?0:creationIndex);return "Showing your saved items in the visual display."}
+if(/help|what can you do/.test(t))return "Your saved photos and videos stay in this visual display. Swipe left or right, or say “next” and “previous”. Select an item, then tell me what you want to do with it. Say “delete this” to remove the selected item.";
+if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("image/")){
+originalPhotoBlob=creationItems[creationIndex]?.blob||originalPhotoBlob;
+let editMode=null;
+if(/brighter|brighten|more light|increase brightness/.test(t))editMode="brighter";
+else if(/darker|darken|less bright|reduce brightness/.test(t))editMode="darker";
+else if(/contrast|sharper contrast/.test(t))editMode="contrast";
+else if(/black and white|black & white|grayscale|greyscale/.test(t))editMode="grayscale";
+else if(/warm|warmer|warm tone/.test(t))editMode="warm";
+else if(/cool|cooler|cool tone/.test(t))editMode="cool";
+else if(/rotate left|turn left/.test(t))editMode="rotate-left";
+else if(/rotate right|turn right/.test(t))editMode="rotate-right";
+if(editMode){editPhoto(editMode);return "Applying that adjustment to the selected saved photo. Say “save this” to keep the edited copy."}
+if(/read|scan|extract text|what does it say/.test(t)){readTextFromImage(lastBlob);return "Reading the selected saved photo."}
+if(/what do you see|what is this|identify|recognise|recognize|count|how many|detect|objects|describe|analyse|analyze/.test(t)){analyzeObjects(lastBlob);return "Examining the selected saved photo for recognisable objects."}
+if(/warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait/.test(t)){const mode=/warm/.test(t)?"warm":/cool/.test(t)?"cool":/soft/.test(t)?"soft":/monochrome/.test(t)?"monochrome":"natural";createAppearancePreview(mode);return "Preparing a comparison for the selected saved photo."}
+}
+if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("video/")&&/play|watch|review|view/.test(t)){const video=$("resultContent").querySelector("video");if(video){video.play().catch(()=>{});return "Playing the selected saved video in the visual display."}}
+if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("video/"))return "That saved video is selected in the visual display. You can play it there, or ask me to save or delete it. Video analysis and editing are not connected yet.";
 }
 if(key==="watch-remember"){
 if(/start|begin|watch|monitor|keep an eye/.test(t)&&!/stop|off|end/.test(t)){startWatching();return "Starting movement watch."}
@@ -531,6 +563,10 @@ return guidance[key]||"Tell me what you want to do, and I’ll help where the av
 }
 $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
+const visualArea=document.querySelector(".camera-area");
+visualArea.addEventListener("pointerdown",event=>{if(key!=="my-creations"||creationIndex<0||event.target.closest("button")||event.target.closest("video"))return;creationSwipeStart={x:event.clientX,y:event.clientY}});
+visualArea.addEventListener("pointerup",event=>{if(!creationSwipeStart)return;const dx=event.clientX-creationSwipeStart.x,dy=event.clientY-creationSwipeStart.y;creationSwipeStart=null;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.25)showCreation(creationIndex+(dx<0?1:-1))});
+visualArea.addEventListener("pointercancel",()=>{creationSwipeStart=null});
 $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);message("assistant",run(value))});
 $("voice").addEventListener("click",()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -550,6 +586,7 @@ recognition.onend=()=>{recognition=null;if(!$("command").value.trim()){$("comman
 recognition.start();
 }catch(error){recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","Voice recognition isn't available in this browser session. Use your phone keyboard microphone in the message field.");}
 });
+if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}
 window.addEventListener("pagehide",()=>{watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
 })();
 </script>
