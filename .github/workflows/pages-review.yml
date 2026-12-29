@@ -1,4 +1,5 @@
 name: Deploy Cam Era review build
+# Review-only Pages publication for the active development branch.
 
 on:
   push:
