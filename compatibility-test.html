@@ -67,14 +67,24 @@ window.addEventListener("message",async event=>{
   catch(e){respond(event.source,m.id,null,e);}
  }
 });
-const observer=new MutationObserver(()=>{
+function syncWidgetStatus(){
  try{
-  const t=$("widget").contentDocument?.getElementById("status")?.textContent||"";
-  if(t.includes("Camera connected")){mark(4,"Camera permission granted and private device registered",true);$("capture").disabled=false;status("Camera is connected. Press the button below to test a fresh image request.");}
-  if(t.includes("has not provided camera access")||t.includes("permission support")){mark(4,"Camera permission unavailable: "+t,false);status(t);}
- }catch{}
-});
-observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  const doc=$("widget").contentDocument;
+  const t=doc?.getElementById("status")?.textContent||"";
+  if(t.includes("Camera connected")||t.includes("ChatGPT can now request a fresh view")){
+   mark(4,"Camera permission granted and private device registered",true);
+   $("capture").disabled=false;
+   status("Camera is connected. Press the button below to test a fresh image request.");
+  }else if(t.includes("has not provided camera access")||t.includes("permission support")){
+   mark(4,"Camera permission unavailable: "+t,false);
+   status(t);
+  }else if(t.includes("could not connect")||t.includes("authorisation did not complete")||t.includes("permission or private device connection failed")){
+   status("Camera panel reported: "+t);
+  }
+ }catch(e){}
+}
+$("widget").addEventListener("load",syncWidgetStatus);
+setInterval(syncWidgetStatus,500);
 $("capture").addEventListener("click",async()=>{
  $("capture").disabled=true;$("result").textContent="Requesting a fresh image from the active camera…";status("Waiting for the camera widget to capture and return a new frame.");
  try{
