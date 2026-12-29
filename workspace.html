@@ -394,6 +394,7 @@ message("assistant","Your event artwork is ready. You can long-press the image t
 }
 function run(text){
 const t=text.toLowerCase();
+if(/save this|save creation|keep this/.test(t)){saveCurrentCreation();return "Saving the current image in My Creations on this device."}
 if(key==="my-creations"){
 if(/save|keep|add to/.test(t)){saveCurrentCreation();return "Saving this image in My Creations."}
 if(/next|newer/.test(t)){showCreation(creationIndex<0?0:creationIndex+1);return "Opening the next saved creation."}
