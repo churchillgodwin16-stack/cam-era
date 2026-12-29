@@ -4,6 +4,10 @@
 
 Cam Era is being built as a ChatGPT app using the MCP Apps UI standard. The intended flow is: connect Cam Era once, open its camera panel inside ChatGPT, grant camera permission, then ask ChatGPT to inspect the current view. ChatGPT requests a fresh still frame automatically; there is no separate Send to ChatGPT button.
 
+## Account onboarding
+
+New account creation sends the email confirmation back to the Cam Era sign-in page with the camera test as the continuation destination. After confirmation, the user signs in and is redirected to camera setup. The home page also provides explicit account and camera links.
+
 ## Current test page
 
 Open **https://churchillgodwin16-stack.github.io/cam-era/test.html** to test the camera and backend independently.
