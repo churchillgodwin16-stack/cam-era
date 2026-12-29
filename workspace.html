@@ -205,7 +205,7 @@ if(mode){editPhoto(mode);return "Applying that photo adjustment."}
 if(/edit|adjust|improve|enhance/.test(t))return "Capture a photo, then ask me to make it brighter or darker, increase contrast, make it black and white, apply a warm or cool tone, or rotate it.";
 }
 if(key==="count-measure"&&/count|how many|identify|detect|objects|people|person|measure|measurement|length|width|height|distance|reference/.test(t)){
-const reference=t.match(/(?:reference(?: object)?|known length|scale)\\s*(?:is|=|measures?|of)?\\s*(\\d+(?:\\.\\d+)?)\\s*(mm|millimeters?|cm|centimeters?|m|meters?|in|inches?|ft|feet)\\b/i);
+const reference=t.match(/(?:reference(?: object)?|known length|scale)\s*(?:is|=|measures?|of)?\s*(\d+(?:\.\d+)?)\s*(mm|millimeters?|cm|centimeters?|m|meters?|in|inches?|ft|feet)\b/i);
 if(reference){
 if(!calibrationPixels||calibrationPixels<=0)return "First tap the two ends of a known-size object in the captured image. Then tell me its length, such as “reference is 10 cm”.";
 const amount=Number(reference[1]),unit=reference[2].toLowerCase();
@@ -218,7 +218,7 @@ if(/measure|measurement|length|width|height|distance/.test(t)){
 if(!lastDetections.length)return "Capture a clear image first so I can detect the objects.";
 if(!calibration)return "To measure, tap the two ends of an object with a known real-world length in the image. Then tell me that length, for example “reference is 10 cm”. Keep the reference and objects you want measured on the same flat plane.";
 const rows=lastDetections.map((item,i)=>{const w=item.bbox[2]/calibration.pxPerUnit,h=item.bbox[3]/calibration.pxPerUnit;return (i+1)+". "+item.class+": about "+w.toFixed(1)+" × "+h.toFixed(1)+" "+calibration.unit});
-return "Estimated image-plane dimensions (width × height):\\n"+rows.join("\\n")+"\\nThese are bounding-box estimates, not certified measurements. Accuracy depends on the reference and objects being on the same plane.";
+return "Estimated image-plane dimensions (width × height):\n"+rows.join("\n")+"\nThese are bounding-box estimates, not certified measurements. Accuracy depends on the reference and objects being on the same plane.";
 }
 if(lastDetections.length)return "In the latest image I detected "+lastDetections.length+" objects: "+summarizeDetections(lastDetections)+". This is an estimate from the objects the model can recognise; small, hidden or unsupported objects may be missed.";
 if(detectorBusy)return "I'm still checking the latest photo. Please wait for the detection result.";
