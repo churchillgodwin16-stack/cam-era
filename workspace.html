@@ -165,7 +165,7 @@ function resetVisualForChat(){
 }
 async function restoreChatConversation(id){
  try{
-  chatRestoring=true;currentConversationId=id;
+  await chatWriteQueue;chatRestoring=true;currentConversationId=id;
   const local=(await localChatMessages(id)).filter(x=>x.ownerKey===chatOwnerKey);let cloud=[];
   if(chatClient&&chatUserId){const {data,error}=await chatClient.from("cam_era_messages").select("id,conversation_id,role,content,media_path,media_type,created_at").eq("conversation_id",id).order("created_at",{ascending:true});if(!error)cloud=(data||[]).map(x=>({id:x.id,conversationId:id,ownerKey:chatOwnerKey,role:x.role,content:x.content,mediaPath:x.media_path,mediaType:x.media_type,createdAt:new Date(x.created_at).getTime()}))}
   const merged=new Map();for(const row of cloud)merged.set(row.id,row);for(const row of local)merged.set(row.id,{...(merged.get(row.id)||{}),...row});const rows=[...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);
@@ -179,7 +179,7 @@ async function restoreChatConversation(id){
  finally{chatRestoring=false}
 }
 async function startNewChat(){
- currentConversationId=chatUuid();currentConversationTitle="New conversation";localStorage.setItem(activeChatStorageKey(),currentConversationId);$("messages").replaceChildren();resetVisualForChat();
+ await chatWriteQueue;currentConversationId=chatUuid();currentConversationTitle="New conversation";localStorage.setItem(activeChatStorageKey(),currentConversationId);$("messages").replaceChildren();resetVisualForChat();
  await persistChatRecord().catch(error=>console.warn("Cam Era new chat:",error));chatReady=true;
  message("assistant","Hello! I'm Cam Era. What would you like to work on today? You can ask a question, share a photo or video, or tell me what you need. I'll choose the right tools while keeping you in this workspace.");await refreshChatHistory();
 }
