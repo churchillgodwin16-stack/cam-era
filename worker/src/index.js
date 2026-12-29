@@ -67,7 +67,7 @@ export default {
         "Current workspace: " + category + ". Current display has image: " + Boolean(media.hasImage) + "; video: " + Boolean(media.hasVideo) + "."
       ].join("\n");
       try {
-        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fp8-fast", {
+        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
           messages: [{ role: "system", content: system }, ...messages],
           max_tokens: 480,
           temperature: 0.55
@@ -78,6 +78,7 @@ export default {
           headers: { ...cors, "cache-control": "no-store" }
         });
       } catch (error) {
+        console.error("Cam Era Workers AI request failed:", error);
         return Response.json({ error: "Cam Era's assistant is temporarily unavailable. Please try again shortly." }, { status: 503, headers: cors });
       }
     }
