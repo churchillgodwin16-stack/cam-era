@@ -875,6 +875,7 @@ function startVoiceRecording(mode="manual"){
    if(event.error==="no-speech"||event.error==="aborted")return;
    console.warn("Cam Era speech recognition error:",event.error);
    if(voiceRecorder===recorder){
+    recorder._handled=true;
     recorder.state="error";
     voiceRecorder=null;
     voiceTranscribing=false;
