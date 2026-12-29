@@ -13,7 +13,7 @@ export default {
       cors["Vary"] = "Origin";
     }
 
-    if (request.method === "OPTIONS" && (url.pathname.startsWith("/mcp") || url.pathname === "/assistant")) {
+    if (request.method === "OPTIONS" && (url.pathname.startsWith("/mcp") || url.pathname === "/assistant" || url.pathname === "/transcribe")) {
       return new Response(null, { status: 204, headers: cors });
     }
 
@@ -29,6 +29,31 @@ export default {
       return new Response("Cam Era gateway is online.", {
         headers: { ...cors, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
       });
+    }
+
+    if (url.pathname === "/transcribe" && request.method === "POST") {
+      const auth = request.headers.get("authorization") || "";
+      const token = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+      if (!token) return Response.json({ error: "Please sign in to use Cam Era's microphone." }, { status: 401, headers: cors });
+      const authCheck = await fetch("https://daijqzghdydvmugogdky.supabase.co/auth/v1/user", {
+        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: "Bearer " + token }
+      });
+      if (!authCheck.ok) return Response.json({ error: "Your session could not be verified. Please sign in again." }, { status: 401, headers: cors });
+      if (!env.AI) return Response.json({ error: "Cam Era's speech service is not configured." }, { status: 503, headers: cors });
+      const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const allowedTypes = ["audio/mp4", "audio/mpeg", "audio/wav", "audio/webm", "audio/ogg", "audio/aac", "video/mp4"];
+      if (!allowedTypes.includes(contentType)) return Response.json({ error: "This phone's recording format is not supported. Please try recording again." }, { status: 415, headers: cors });
+      const audio = await request.arrayBuffer();
+      if (!audio.byteLength || audio.byteLength > 8 * 1024 * 1024) return Response.json({ error: "Please record a shorter voice message (maximum 8 MB)." }, { status: 413, headers: cors });
+      try {
+        const result = await env.AI.run("@cf/openai/whisper", { audio: [...new Uint8Array(audio)] });
+        const transcript = typeof result?.text === "string" ? result.text.trim() : "";
+        if (!transcript) return Response.json({ error: "I couldn't make out any words. Please try speaking a little closer to the microphone." }, { status: 422, headers: cors });
+        return Response.json({ transcript }, { headers: { ...cors, "cache-control": "no-store" } });
+      } catch (error) {
+        console.error("Cam Era speech transcription failed:", error);
+        return Response.json({ error: "Cam Era's free speech allowance may be temporarily unavailable, or the recording could not be processed. Please try again later." }, { status: 503, headers: cors });
+      }
     }
 
     if (url.pathname === "/assistant" && request.method === "POST") {
