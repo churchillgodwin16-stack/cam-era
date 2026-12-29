@@ -578,6 +578,7 @@ if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibratio
 }
 function run(text){
 const t=text.toLowerCase().trim();
+if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustration|artwork)[.!? ]*$/.test(t))return "I can help create a basic event poster in Event Studio, including a title and your event details. A general text-to-image generator is not connected yet, so I cannot honestly create an arbitrary new picture from that sentence alone. Are you trying to make an event poster, or another kind of picture?";
 if(/^(next|next image|next photo|next video|next attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(1);return "Showing the next attachment in this conversation."}
 if(/^(previous|previous image|previous photo|previous video|previous attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(-1);return "Showing the previous attachment in this conversation."}
 if(/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings)[!,. ]*$/.test(t))return "Hello, I’m Cam Era. Use your camera to capture, view, understand or edit photos and videos. What would you like to do?" ;
@@ -730,7 +731,7 @@ visualArea.addEventListener("pointercancel",()=>{creationSwipeStart=null});
 const CAM_ERA_ASSISTANT_ENDPOINT="https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/assistant";
 function isDirectCamEraTask(value){
  const t=value.toLowerCase().trim();
- if(/^(next|next image|next photo|next video|next attachment|previous|previous image|previous photo|previous video|previous attachment|hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings|how are you|how are you doing|what's up|whats up|thanks|thank you|thanks a lot|many thanks|bye|goodbye|see you|talk later|who are you|what are you|introduce yourself|help|what can you do|what do you do|how do i start)[!?. ,]*$/.test(t))return true;
+ if(/^(next|next image|next photo|next video|next attachment|previous|previous image|previous photo|previous video|previous attachment|hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings|how are you|how are you doing|what's up|whats up|thanks|thank you|thanks a lot|many thanks|bye|goodbye|see you|talk later|who are you|what are you|introduce yourself|help|what can you do|what do you do|how do i start|let'?s make (a )?(picture|image)|make (a )?(picture|image)|create (a )?(picture|image)|generate (a )?(picture|image))[!?. ,]*$/.test(t))return true;
  if(/save this|save creation|keep this|brighten|make it brighter|darken|make it darker|contrast|black and white|grayscale|greyscale|rotate left|rotate right|read this|read the text|scan this|extract text|what does it say|measure this|measure the|measurement|estimate the size|dimensions|warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait|compare portrait|poster|flyer|invitation|event graphic|start recording|stop recording|mark moment|start watching|stop watching|show snapshots|clear snapshots|open gallery|show creations|my creations|delete this/.test(t))return true;
  const hasMedia=!!lastBlob;
  if(/^(what do you see|what is this|identify this|describe this|count objects|how many objects|read this|scan this)[?.! ]*$/.test(t))return true;
@@ -763,30 +764,22 @@ async function respondToCamEra(value){
   if(error.message==="SIGN_IN_REQUIRED"){
    message("assistant","I can still use the camera tools here. To have a full open-ended conversation and ask general questions, please sign in to your Cam Era account.");
   }else{
-   const fallback=run(value);
-   message("assistant",fallback+"\n\nMy conversation service is temporarily unavailable, so I couldn't answer that fully just now.");
+   console.warn("Cam Era assistant request failed:",error);
+   const t=value.toLowerCase().trim();
+   if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustration|artwork)[.!? ]*$/.test(t))message("assistant",run(value)+"\n\nThe live conversation service did not respond, so I have not started creating anything.");
+   else message("assistant","I couldn't reach Cam Era's conversation engine just now. Your message was received, but I haven't processed it. Please try again in a moment; I won't pretend I understood it when the assistant service has not replied.");
   }
  }
 }
 const appRoot=document.querySelector(".app");$("command").addEventListener("focus",()=>appRoot.classList.add("keyboard-open"));$("command").addEventListener("blur",()=>appRoot.classList.remove("keyboard-open"));
 $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";$("messages").querySelectorAll(".welcome").forEach(el=>el.remove());message("user",value);respondToCamEra(value)});
 $("voice").addEventListener("click",()=>{
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(recognition){try{recognition.stop()}catch(e){}recognition=null;return}
-if(!SR){
-$("command").focus();
-$("command").placeholder="Speak using your keyboard microphone…";
-message("assistant","Tap the microphone on your phone keyboard to dictate. Your words will appear here before you send them.");
-return;
-}
-try{
-recognition=new SR();recognition.lang=navigator.language||"en-NG";recognition.interimResults=true;recognition.continuous=false;
-let finalText="";
-recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}$("command").value=(finalText+" "+interim).trim()};
-recognition.onerror=()=>{recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","This browser stopped its built-in voice recognition. Use the microphone on your phone keyboard to dictate into the message field.");};
-recognition.onend=()=>{recognition=null;if(!$("command").value.trim()){$("command").focus();$("command").placeholder="Speak using your keyboard microphone…"}};
-recognition.start();
-}catch(error){recognition=null;$("command").focus();$("command").placeholder="Speak using your keyboard microphone…";message("assistant","Voice recognition isn't available in this browser session. Use your phone keyboard microphone in the message field.");}
+  // Use iPhone keyboard dictation instead of unreliable browser speech recognition.
+  const field=$("command");
+  field.placeholder="Tap the microphone on your phone keyboard to speak…";
+  field.focus();
+  message("assistant","Your message field is ready. Tap the microphone on the iPhone keyboard to dictate; your words will appear here before you send them.");
+
 });
 $("historyToggle").addEventListener("click",openHistory);
 $("historyClose").addEventListener("click",closeHistory);
