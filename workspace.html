@@ -194,7 +194,7 @@ async function initializeChatHistory(){
   if(window.supabase&&window.supabase.createClient){chatClient=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await chatClient.auth.getSession();chatUserId=data?.session?.user?.id||null}
   if(chatUserId){chatOwnerKey=chatUserId;$("historyFoot").textContent="Your chat history is private to your account and syncs when you sign in on another device."}
   else{let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=chatUuid();localStorage.setItem("cam-era-guest-history-id",guest)}chatOwnerKey="guest:"+guest;$("historyFoot").textContent="History is saved privately in this browser. Sign in to sync conversations across devices."}
-  await openChatDB();await refreshChatHistory();const active=localStorage.getItem(activeChatStorageKey());const chosen=chatConversations.find(x=>x.id===active)||chatConversations[0];
+  await openChatDB();await refreshChatHistory();const requested=params.get("conversation");const active=localStorage.getItem(activeChatStorageKey());const chosen=(requested&&chatConversations.find(x=>x.id===requested))||chatConversations.find(x=>x.id===active)||chatConversations[0];
   if(chosen){await restoreChatConversation(chosen.id);chatReady=true}else await startNewChat();
  }catch(error){console.warn("Cam Era chat history unavailable:",error);chatReady=true;if(!$("messages").children.length)appendMessage("assistant","Hello! I'm Cam Era. What would you like to work on today?")}
 }
