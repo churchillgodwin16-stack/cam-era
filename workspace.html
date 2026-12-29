@@ -834,7 +834,7 @@ $("historyClose").addEventListener("click",closeHistory);
 $("historyScrim").addEventListener("click",closeHistory);
 $("newChatButton").addEventListener("click",()=>{closeHistory();startNewChat()});
 initializeChatHistory().then(()=>{if(params.get("history")==="open")openHistory();if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}});
-window.addEventListener("pagehide",()=>{clearTimeout(voiceCaptureTimer);voiceCaptureStream?.getTracks().forEach(track=>track.stop());watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
+window.addEventListener("pagehide",()=>{if(window.speechSynthesis)window.speechSynthesis.cancel();voiceModeActive=false;clearTimeout(voiceCaptureTimer);voiceCaptureStream?.getTracks().forEach(track=>track.stop());watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
 })();
 </script>
 </body>
