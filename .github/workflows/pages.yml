@@ -15,6 +15,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mcp-connection-smoke-test:
+    name: Check public MCP and OAuth discovery
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check protected-resource metadata
+        run: |
+          curl --fail --silent --show-error \
+            "https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp/oauth-protected-resource" \
+            -o resource.json
+          node -e '
+            const m=require("./resource.json");
+            const expected="https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/mcp";
+            const issuer="https://daijqzghdydvmugogdky.supabase.co/auth/v1";
+            if(m.resource!==expected) throw Error("Wrong MCP resource: "+m.resource);
+            if(!Array.isArray(m.authorization_servers)||!m.authorization_servers.includes(issuer)) throw Error("Supabase OAuth issuer missing or mismatched: "+JSON.stringify(m.authorization_servers));
+            console.log("Protected-resource metadata passed:",m.resource,"=>",issuer);
+          '
+      - name: Check Supabase OAuth discovery
+        run: |
+          curl --fail --silent --show-error \
+            "https://daijqzghdydvmugogdky.supabase.co/.well-known/oauth-authorization-server/auth/v1" \
+            -o oauth.json
+          node -e '
+            const m=require("./oauth.json");
+            const expected="https://daijqzghdydvmugogdky.supabase.co/auth/v1";
+            if(m.issuer!==expected) throw Error("OAuth issuer mismatch: "+m.issuer);
+            for(const k of ["authorization_endpoint","token_endpoint","registration_endpoint"]) if(!m[k]) throw Error("Missing OAuth discovery field: "+k);
+            if(!Array.isArray(m.code_challenge_methods_supported)||!m.code_challenge_methods_supported.includes("S256")) throw Error("OAuth discovery does not advertise PKCE S256");
+            if(!Array.isArray(m.token_endpoint_auth_methods_supported)||!m.token_endpoint_auth_methods_supported.length) throw Error("Token endpoint auth methods missing");
+            console.log("OAuth discovery passed:",m.issuer);
+            console.log("PKCE S256 advertised; DCR endpoint:",m.registration_endpoint);
+            console.log("RFC 9207 issuer response flag:",m.authorization_response_iss_parameter_supported===true?"supported":"not advertised (callback-specific redirect may be required)");
+            console.log("CIMD:",m.client_id_metadata_document_supported===true?"supported":"not advertised");
+          '
   deploy:
     environment:
       name: github-pages
