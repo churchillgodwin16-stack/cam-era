@@ -33,7 +33,7 @@ export default {
 
     if (url.pathname === "/transcribe" && request.method === "POST") {
       const auth = request.headers.get("authorization") || "";
-      const token = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+      const token = auth.match(/^Bearer\s+(.+)$/i)?.[1];
       if (!token) return Response.json({ error: "Please sign in to use Cam Era's microphone." }, { status: 401, headers: cors });
       const authCheck = await fetch("https://daijqzghdydvmugogdky.supabase.co/auth/v1/user", {
         headers: { apikey: env.SUPABASE_ANON_KEY, authorization: "Bearer " + token }
