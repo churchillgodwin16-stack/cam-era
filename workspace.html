@@ -927,7 +927,7 @@ function startVoiceRecognitionSession(recorder){
   recognitionInstance.onend=()=>{
    if(recorder._handled)return;
    if(recorder.mode==="manual"&&!recorder.stopRequested&&!recorder.fatalError&&recorder.restartCount<30){
-    recorder.priorFinal=[recorder.priorFinal,recorder.sessionFinal].filter(Boolean).join(" ").trim();
+    recorder.priorFinal=[recorder.priorFinal,recorder.sessionFinal,recorder.sessionInterim].filter(Boolean).join(" ").trim();
     recorder.sessionFinal="";
     recorder.sessionInterim="";
     recorder.restartCount++;
@@ -975,7 +975,7 @@ $("voiceMode").addEventListener("click",()=>{
  }
 });
 $("voice").addEventListener("click",()=>{
- if(voiceRecorder&&voiceRecorder.state==="recording"){finishVoiceRecording("manual");return}
+ if(voiceRecorder&&!voiceRecorder._handled){finishVoiceRecording("manual");return}
  if(voiceTranscribing)return;
  startVoiceRecording("manual");
 });
