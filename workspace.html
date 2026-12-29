@@ -473,6 +473,9 @@ if(/show|open|view|gallery|library|list|my creations/.test(t)){showCreation(crea
 if(/help|what can you do/.test(t))return "Your saved photos and videos stay in this visual display. Swipe left or right, or say “next” and “previous”. Select an item, then tell me what you want to do with it. Say “delete this” to remove the selected item.";
 if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("image/")){
 originalPhotoBlob=creationItems[creationIndex]?.blob||originalPhotoBlob;
+if(/restore|reset|original|undo/.test(t)){showBlob(originalPhotoBlob,"image");state("Original saved photo");return "Restored the original saved photo in the visual display."}
+if(/warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait/.test(t)){const mode=/warm/.test(t)?"warm":/cool/.test(t)?"cool":/soft/.test(t)?"soft":/monochrome/.test(t)?"monochrome":"natural";createAppearancePreview(mode);return "Preparing a comparison for the selected saved photo."}
+if(/create|make|design|poster|flyer|invitation|invite|event graphic/.test(t)){createEventArtwork(text);return "Creating artwork using the selected saved photo."}
 let editMode=null;
 if(/brighter|brighten|more light|increase brightness/.test(t))editMode="brighter";
 else if(/darker|darken|less bright|reduce brightness/.test(t))editMode="darker";
@@ -485,7 +488,6 @@ else if(/rotate right|turn right/.test(t))editMode="rotate-right";
 if(editMode){editPhoto(editMode);return "Applying that adjustment to the selected saved photo. Say “save this” to keep the edited copy."}
 if(/read|scan|extract text|what does it say/.test(t)){readTextFromImage(lastBlob);return "Reading the selected saved photo."}
 if(/what do you see|what is this|identify|recognise|recognize|count|how many|detect|objects|describe|analyse|analyze/.test(t)){analyzeObjects(lastBlob);return "Examining the selected saved photo for recognisable objects."}
-if(/warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait/.test(t)){const mode=/warm/.test(t)?"warm":/cool/.test(t)?"cool":/soft/.test(t)?"soft":/monochrome/.test(t)?"monochrome":"natural";createAppearancePreview(mode);return "Preparing a comparison for the selected saved photo."}
 }
 if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("video/")&&/play|watch|review|view/.test(t)){const video=$("resultContent").querySelector("video");if(video){video.play().catch(()=>{});return "Playing the selected saved video in the visual display."}}
 if(creationIndex>=0&&lastBlob&&lastBlob.type&&lastBlob.type.startsWith("video/"))return "That saved video is selected in the visual display. You can play it there, or ask me to save or delete it. Video analysis and editing are not connected yet.";
