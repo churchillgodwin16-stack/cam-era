@@ -3,6 +3,4 @@ main = "worker/src/index.js"
 compatibility_date = "2026-12-28"
 workers_dev = true
 
-[vars]
-SUPABASE_MCP_URL = "https://daijqzghdydvmugogdky.supabase.co/functions/v1/cam-era-mcp"
-# Cloudflare credentials have been configured; deploy gateway.
+[ai]\nbinding = "AI"\n\n[vars]\nSUPABASE_MCP_URL = "https://daijqzghdydvmugogdky.supabase.co/functions/v1/cam-era-mcp"\nSUPABASE_ANON_KEY = "sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3"\n
