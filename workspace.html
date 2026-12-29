@@ -66,7 +66,7 @@ const key=(params.get("category")||"smart-camera").toLowerCase();
 const category=names[key]||"Camera Workspace";
 document.title=category+" · Cam Era";document.getElementById("categoryName").textContent=category;
 const $=id=>document.getElementById(id),live=$("live");let stream=null,facing="environment",lastBlob=null,originalPhotoBlob=null,recognition=null;
-let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[],calibrationPoints=[],calibrationPixels=null,calibration=null,watchActive=false,watchTimer=null,watchCanvas=null,watchContext=null,watchPrevious=null,lastMotionAt=0,watchDbPromise=null;
+let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[],calibrationPoints=[],calibrationPixels=null,calibration=null,watchActive=false,watchTimer=null,watchCanvas=null,watchContext=null,watchPrevious=null,lastMotionAt=0,watchDbPromise=null,creationDbPromise=null,creationItems=[],creationIndex=-1;
 function message(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
 function state(text){$("resultState").textContent=text}
 function showBlob(blob,type){
@@ -92,6 +92,55 @@ async function start(){try{stream=await navigator.mediaDevices.getUserMedia({aud
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
 async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null;await analyzeObjects(blob)}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
+function openCreationsDB(){
+if(creationDbPromise)return creationDbPromise;
+creationDbPromise=new Promise((resolve,reject)=>{
+const request=indexedDB.open("cam-era-creations",1);
+request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("items"))db.createObjectStore("items",{keyPath:"id",autoIncrement:true})};
+request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+});
+return creationDbPromise;
+}
+async function saveCurrentCreation(){
+if(!lastBlob){message("assistant","Capture or create an image first. Then say “save this”.");return}
+try{
+const db=await openCreationsDB();
+await new Promise((resolve,reject)=>{
+const tx=db.transaction("items","readwrite");
+tx.objectStore("items").add({blob:lastBlob,category,createdAt:Date.now()});
+tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+});
+message("assistant","Saved this "+category+" image in My Creations on this device.");
+state("Creation saved");
+}catch(error){message("assistant","I couldn't save this image on your device.")}
+}
+async function loadCreations(){
+const db=await openCreationsDB();
+return new Promise((resolve,reject)=>{
+const tx=db.transaction("items","readonly");const req=tx.objectStore("items").getAll();
+req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+});
+}
+async function showCreation(index){
+try{
+if(!creationItems.length)creationItems=await loadCreations();
+if(!creationItems.length){message("assistant","Your My Creations library is empty. Capture or create an image, then say “save this”.");return}
+creationIndex=Math.max(0,Math.min(index,creationItems.length-1));
+const item=creationItems[creationIndex];showBlob(item.blob,"image");
+state((creationIndex+1)+" of "+creationItems.length+" saved creations");
+message("assistant","Showing saved creation "+(creationIndex+1)+" of "+creationItems.length+". Saved "+new Date(item.createdAt).toLocaleString()+".");
+}catch(error){message("assistant","I couldn't open your saved creations on this device.")}
+}
+async function deleteCurrentCreation(){
+if(!creationItems.length)creationItems=await loadCreations();
+if(creationIndex<0||creationIndex>=creationItems.length){message("assistant","Open a saved creation first before deleting one.");return}
+try{
+const item=creationItems[creationIndex],db=await openCreationsDB();
+await new Promise((resolve,reject)=>{const tx=db.transaction("items","readwrite");tx.objectStore("items").delete(item.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+creationItems=await loadCreations();creationIndex=Math.min(creationIndex,creationItems.length-1);
+if(creationItems.length)await showCreation(creationIndex);else{state("Library empty");message("assistant","The creation was deleted. Your library is now empty.");}
+}catch(error){message("assistant","I couldn't delete that saved creation.")}
+}
 function openWatchDB(){
 if(watchDbPromise)return watchDbPromise;
 watchDbPromise=new Promise((resolve,reject)=>{
@@ -345,6 +394,14 @@ message("assistant","Your event artwork is ready. You can long-press the image t
 }
 function run(text){
 const t=text.toLowerCase();
+if(key==="my-creations"){
+if(/save|keep|add to/.test(t)){saveCurrentCreation();return "Saving this image in My Creations."}
+if(/next|newer/.test(t)){showCreation(creationIndex<0?0:creationIndex+1);return "Opening the next saved creation."}
+if(/previous|older|back/.test(t)){showCreation(creationIndex<0?0:creationIndex-1);return "Opening the previous saved creation."}
+if(/delete|remove/.test(t)){deleteCurrentCreation();return "Deleting the current saved creation."}
+if(/show|open|view|gallery|library|list|my creations/.test(t)){showCreation(creationIndex<0?0:creationIndex);return "Opening your saved creations."}
+if(/help|what can you do/.test(t))return "Capture or create an image and say “save this” to keep it in your private My Creations library on this device. Say “show creations”, “next”, “previous” or “delete this” to manage saved items.";
+}
 if(key==="watch-remember"){
 if(/start|begin|watch|monitor|keep an eye/.test(t)&&!/stop|off|end/.test(t)){startWatching();return "Starting movement watch."}
 if(/stop|end|turn off|pause/.test(t)){stopWatching();return "Stopping movement watch."}
