@@ -63,7 +63,7 @@ window.addEventListener("message",async event=>{
  }else if(m.method==="ui/notifications/initialized"){
   status("Camera widget connected to the test host. Waiting for your camera permission.");
  }else if(m.method==="tools/call"){
-  try{const out=await mcp("tools/call",m.params);respond(event.source,m.id,out.result);}
+  try{const out=await mcp("tools/call",m.params);if(m.params?.name==="register_camera"&&out.result?.structuredContent?.device_id){mark(4,"Camera permission granted and private device registered",true);$("capture").disabled=false;status("Camera is connected. Press the button below to test a fresh image request.");}respond(event.source,m.id,out.result);}
   catch(e){respond(event.source,m.id,null,e);}
  }
 });
