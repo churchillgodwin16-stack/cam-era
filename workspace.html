@@ -89,6 +89,8 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1"></script>
 <script>
 (()=>{
+const navigationEntry=performance.getEntriesByType?.("navigation")?.[0];
+if(navigationEntry?.type==="reload"){location.replace("./");return;}
 const params=new URLSearchParams(location.search);
 const names={"smart-camera":"Smart Camera","read-scan":"Read & Scan","photo-studio":"Photo Studio","event-studio":"Event Studio","count-measure":"Count & Measure","appearance-studio":"Appearance Studio","watch-remember":"Watch & Remember","my-creations":"My Creations"};
 const key=(params.get("category")||"smart-camera").toLowerCase();
@@ -194,8 +196,7 @@ async function initializeChatHistory(){
   if(window.supabase&&window.supabase.createClient){chatClient=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await chatClient.auth.getSession();chatUserId=data?.session?.user?.id||null}
   if(chatUserId){chatOwnerKey=chatUserId;$("historyFoot").textContent="Your chat history is private to your account and syncs when you sign in on another device."}
   else{let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=chatUuid();localStorage.setItem("cam-era-guest-history-id",guest)}chatOwnerKey="guest:"+guest;$("historyFoot").textContent="History is saved privately in this browser. Sign in to sync conversations across devices."}
-  await openChatDB();await refreshChatHistory();const requested=params.get("conversation");const active=localStorage.getItem(activeChatStorageKey());const chosen=(requested&&chatConversations.find(x=>x.id===requested))||chatConversations.find(x=>x.id===active)||chatConversations[0];
-  if(chosen){await restoreChatConversation(chosen.id);chatReady=true}else await startNewChat();
+  await openChatDB();await refreshChatHistory();await startNewChat();
  }catch(error){console.warn("Cam Era chat history unavailable:",error);chatReady=true;if(!$("messages").children.length)appendMessage("assistant","Hello! I'm Cam Era. What would you like to work on today?")}
 }
 function showBlob(blob,type){
@@ -808,89 +809,85 @@ function finishVoiceRecording(reason="manual"){
 function handleVoiceRecognitionEnd(recorder){
  if(recorder._handled)return;
  recorder._handled=true;
- const mode=voiceRecognitionMode,reason=voiceRecognitionStopReason;
+ const mode=voiceRecognitionMode;
  const finalText=(voiceRecognitionFinal+voiceRecognitionInterim).trim();
  if(voiceRecorder===recorder)voiceRecorder=null;
  voiceTranscribing=false;
  resetVoiceRecognitionButton();
+ $("command").placeholder="Message Cam Era…";
  if(finalText){
-  $("command").value=finalText;
-  $("command").placeholder="Message Cam Era…";
-  if(mode==="live"&&reason==="turn"&&voiceModeActive){
-   $("composer").requestSubmit();
-  }else{
-   $("command").focus();
-   if(mode==="manual")message("assistant","Your words are in the message box. You can edit them and tap Send.");
-  }
+  $("command").value=[recorder.originalDraft,finalText].filter(Boolean).join(" ").trim();
+  $("command").focus();
+ }else if(recorder.errorText){
+  $("command").placeholder=recorder.errorText;
  }else if(mode==="manual"){
-  message("assistant","I didn't catch any words. Please try speaking again.");
- }else if(mode==="live"&&voiceModeActive&&reason!=="disabled"){
-  setTimeout(()=>{if(voiceModeActive&&!voiceRecorder&&!voiceTranscribing)startVoiceRecording("live")},500);
+  $("command").placeholder="No words captured. Tap the microphone to try again.";
  }
+ voiceRecognitionFinal="";
+ voiceRecognitionInterim="";
 }
 function startVoiceRecording(mode="manual"){
  if(voiceTranscribing||voiceRecorder)return;
  const SpeechRecognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognitionClass){
-  message("assistant","Live speech-to-text isn't available in this browser. Please open Cam Era in Safari and check that iOS is up to date.");
+  $("command").placeholder="Voice dictation is not supported in this browser.";
   return;
  }
  voiceRecognitionMode=mode;
  voiceRecognitionStopReason="manual";
- voiceRecognitionFinal="";voiceRecognitionInterim="";
+ voiceRecognitionFinal="";
+ voiceRecognitionInterim="";
  try{
-  const recognition=new SpeechRecognitionClass();
-  const recorder={state:"recording",recognition};
+  const recognitionInstance=new SpeechRecognitionClass();
+  const recorder={state:"recording",recognition:recognitionInstance,originalDraft:$("command").value.trim(),errorText:""};
   voiceRecorder=recorder;
-  recognition.lang="en-NG";
-  recognition.continuous=true;
-  recognition.interimResults=true;
-  recognition.maxAlternatives=1;
-  recognition.onstart=()=>{
+  recognitionInstance.lang=navigator.language||"en-US";
+  recognitionInstance.continuous=false;
+  recognitionInstance.interimResults=true;
+  recognitionInstance.maxAlternatives=1;
+  recognitionInstance.onstart=()=>{
    $("voice").textContent="■";
-   $("voice").title="Finish speaking";
+   $("voice").title="Stop dictation";
    $("command").placeholder="Listening… your words will appear here";
-   if(mode==="manual")message("assistant","I'm listening. Your words will appear as you speak. Tap the microphone again when you're ready to send.");
   };
-  recognition.onresult=event=>{
+  recognitionInstance.onresult=event=>{
+   let latestFinal="";
    let interim="";
    for(let i=event.resultIndex;i<event.results.length;i++){
-    const result=event.results[i];
-    const phrase=result[0]?.transcript||"";
-    if(result.isFinal)voiceRecognitionFinal+=phrase+(phrase.endsWith(" ")?"":" ");
-    else interim+=phrase;
+    const phrase=(event.results[i][0]?.transcript||"").trim();
+    if(event.results[i].isFinal&&phrase)latestFinal=phrase;
+    else if(!event.results[i].isFinal&&phrase)interim=phrase;
    }
-   voiceRecognitionInterim=interim;
-   const visible=(voiceRecognitionFinal+voiceRecognitionInterim).trim();
+   if(latestFinal){
+    voiceRecognitionFinal=latestFinal;
+    voiceRecognitionInterim="";
+   }else if(interim&&!voiceRecognitionFinal){
+    voiceRecognitionInterim=interim;
+   }
+   const visible=[recorder.originalDraft,voiceRecognitionFinal||voiceRecognitionInterim].filter(Boolean).join(" ").trim();
    $("command").value=visible;
-   $("command").placeholder=interim?"Listening…":"Message Cam Era…";
-   if(mode==="live"&&visible){
-    if(voiceRecognitionSilenceTimer)clearTimeout(voiceRecognitionSilenceTimer);
-    voiceRecognitionSilenceTimer=setTimeout(()=>{
-     if(voiceRecorder===recorder&&recorder.state==="recording"&&voiceRecognitionFinal.trim())finishVoiceRecording("turn");
-    },1250);
+   $("command").placeholder="Message Cam Era…";
+   if(latestFinal){
+    recorder.state="stopping";
+    try{recognitionInstance.stop()}catch(error){}
    }
   };
-  recognition.onerror=event=>{
-   if(event.error==="no-speech"||event.error==="aborted")return;
+  recognitionInstance.onerror=event=>{
+   if(event.error==="aborted"||event.error==="no-speech")return;
    console.warn("Cam Era speech recognition error:",event.error);
-   if(voiceRecorder===recorder){
-    recorder._handled=true;
-    recorder.state="error";
-    voiceRecorder=null;
-    voiceTranscribing=false;
-    resetVoiceRecognitionButton();
-    $("command").placeholder="Message Cam Era…";
-    message("assistant",event.error==="not-allowed"?"Microphone access was denied. Allow microphone access for Cam Era in your browser settings.":"Speech recognition stopped: "+event.error+". Please try again.");
-   }
+   recorder.errorText=event.error==="not-allowed"||event.error==="service-not-allowed"
+    ?"Microphone permission or speech service unavailable. Check Safari website settings."
+    :event.error==="audio-capture"
+     ?"Safari could not capture microphone audio. Check microphone permission and try again."
+     :"Voice dictation stopped ("+event.error+"). Tap the microphone to retry.";
   };
-  recognition.onend=()=>handleVoiceRecognitionEnd(recorder);
-  recognition.start();
+  recognitionInstance.onend=()=>handleVoiceRecognitionEnd(recorder);
+  recognitionInstance.start();
  }catch(error){
   voiceRecorder=null;
   resetVoiceRecognitionButton();
   console.warn("Cam Era speech recognition could not start:",error);
-  message("assistant","Cam Era couldn't start live speech-to-text. Please check microphone permission and try again.");
+  $("command").placeholder="Cam Era couldn't start the microphone. Check Safari permission.";
  }
 }
 $("voiceMode").addEventListener("click",()=>{
@@ -909,7 +906,7 @@ $("voiceMode").addEventListener("click",()=>{
  }
 });
 $("voice").addEventListener("click",()=>{
- if(voiceRecorder&&voiceRecorder.state!=="inactive"){finishVoiceRecording("manual");return}
+ if(voiceRecorder&&voiceRecorder.state==="recording"){finishVoiceRecording("manual");return}
  if(voiceTranscribing)return;
  startVoiceRecording("manual");
 });
