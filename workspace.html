@@ -66,14 +66,75 @@ const key=(params.get("category")||"smart-camera").toLowerCase();
 const category=names[key]||"Camera Workspace";
 document.title=category+" · Cam Era";document.getElementById("categoryName").textContent=category;
 const $=id=>document.getElementById(id),live=$("live");let stream=null,facing="environment",lastBlob=null,originalPhotoBlob=null,recognition=null;
-let ocrLoader=null,ocrBusy=false;
+let ocrLoader=null,ocrBusy=false,detectorLoader=null,detectorModel=null,detectorBusy=false,lastDetections=[];
 function message(role,text){const el=document.createElement("div");el.className="message "+role;el.textContent=text;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
 function state(text){$("resultState").textContent=text}
 function showBlob(blob,type){lastBlob=blob;const url=URL.createObjectURL(blob);live.style.display="none";$("resultContent").style.display="flex";$("cameraEmpty").style.display="none";const area=$("resultContent");area.replaceChildren();const node=document.createElement(type==="video"?"video":"img");node.src=url;if(type==="video"){node.controls=true;node.playsInline=true}else node.alt="Camera visual result";area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$("startCamera").textContent="Show camera"}
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob)}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio")originalPhotoBlob=blob;message("assistant","Captured a photo.");if(key==="read-scan")await readTextFromImage(blob);if(key==="count-measure")await analyzeObjects(blob)}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
+async function loadObjectDetector(){
+if(window.cocoSsd&&window.tf)return window.cocoSsd;
+if(!detectorLoader){
+detectorLoader=(async()=>{
+const addScript=src=>new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error("Detection library could not load"));document.head.appendChild(script)});
+await addScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+await addScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");
+return window.cocoSsd;
+})();
+}
+return detectorLoader;
+}
+function summarizeDetections(items){
+const counts={};
+for(const item of items)counts[item.class]=(counts[item.class]||0)+1;
+return Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([name,count])=>count+" "+name+(count===1?"":"s")).join(", ");
+}
+async function analyzeObjects(blob){
+if(detectorBusy)return;
+detectorBusy=true;lastDetections=[];state("Detecting objects…");
+message("assistant","I'm checking the captured image for recognisable objects. The detection model is loading if this is the first scan.");
+let sourceUrl="";
+try{
+const libs=await loadObjectDetector();
+if(!libs||!libs.load)throw new Error("Object detector unavailable");
+if(!detectorModel)detectorModel=await libs.load({base:"lite_mobilenet_v2"});
+sourceUrl=URL.createObjectURL(blob);
+const img=new Image();
+await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=sourceUrl});
+const found=await detectorModel.detect(img,20);
+lastDetections=found.filter(x=>x.score>=.45);
+const canvas=document.createElement("canvas");
+canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+const scale=Math.max(2,canvas.width/700);
+ctx.lineWidth=scale*2;ctx.font="600 "+Math.max(13,scale*12)+"px -apple-system, sans-serif";
+lastDetections.forEach(item=>{
+const [x,y,w,h]=item.bbox;
+const label=item.class+" "+Math.round(item.score*100)+"%";
+const size=Math.max(13,scale*12);
+const labelWidth=ctx.measureText(label).width+size*.7;
+ctx.strokeStyle="#54e2b0";ctx.fillStyle="#54e2b0";
+ctx.strokeRect(x,y,w,h);
+ctx.fillRect(x,Math.max(0,y-size*1.6),labelWidth,size*1.6);
+ctx.fillStyle="#071b19";ctx.fillText(label,x+size*.35,Math.max(size,y-size*.4));
+});
+const marked=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.92));
+if(marked)showBlob(marked,"image");
+if(lastDetections.length){
+const summary=summarizeDetections(lastDetections);
+message("assistant","I detected "+lastDetections.length+" object"+(lastDetections.length===1?"":"s")+": "+summary+". Boxes mark the objects I recognised.");
+state(lastDetections.length+" objects detected");
+}else{
+message("assistant","I couldn't confidently recognise any supported objects in this image. Try a clearer, well-lit photo with the objects fully visible.");
+state("No clear objects detected");
+}
+}catch(error){
+state("Detection unavailable");
+message("assistant","Object detection couldn't start. Check your internet connection and try again. The first scan needs to download the detection model.");
+}finally{if(sourceUrl)URL.revokeObjectURL(sourceUrl);detectorBusy=false}
+}
 async function loadOCR(){if(window.Tesseract)return window.Tesseract;if(!ocrLoader){ocrLoader=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";script.onload=()=>resolve(window.Tesseract);script.onerror=()=>reject(new Error("OCR engine could not load"));document.head.appendChild(script)})}return ocrLoader}
 async function readTextFromImage(blob){if(ocrBusy)return;ocrBusy=true;state("Reading text…");message("assistant","I'm reading the visible text on the image. This runs on your device.");try{const engine=await loadOCR();const result=await engine.recognize(blob,"eng");const textFound=(result.data.text||"").trim();if(textFound){message("assistant","Text I could read:\n"+textFound);state("Text extracted")}else{message("assistant","I couldn't find clear readable English text in that image. Try moving closer, improving the lighting, and capturing it again.");state("No clear text found")}}catch(error){message("assistant","Text reading couldn't start. Check your internet connection and try again.");state("Text reading unavailable")}finally{ocrBusy=false}}
 async function editPhoto(mode){
@@ -124,6 +185,12 @@ else if(/rotate left|turn left/.test(t))mode="rotate-left";
 else if(/rotate right|turn right/.test(t))mode="rotate-right";
 if(mode){editPhoto(mode);return "Applying that photo adjustment."}
 if(/edit|adjust|improve|enhance/.test(t))return "Capture a photo, then ask me to make it brighter or darker, increase contrast, make it black and white, apply a warm or cool tone, or rotate it.";
+}
+if(key==="count-measure"&&/count|how many|identify|detect|objects|people|person|measure/.test(t)){
+if(/measure|measurement|length|width|height|distance/.test(t)&&!/count|how many/.test(t))return "I can detect and count supported objects now. Reliable real-world measurements need a known-size reference in the same plane; that calibrated measuring step is not ready yet.";
+if(lastDetections.length)return "In the latest image I detected "+lastDetections.length+" objects: "+summarizeDetections(lastDetections)+". This is an estimate from the objects the model can recognise; small, hidden or unsupported objects may be missed.";
+if(detectorBusy)return "I'm still checking the latest photo. Please wait for the detection result.";
+return "Please start the camera and capture a clear image. I'll mark and count the objects I can recognise.";
 }
 if(key==="read-scan"&&/read|scan|extract text|what does it say/.test(t)){if(lastBlob){readTextFromImage(lastBlob);return "Reading the latest captured image now."}return "Please start the camera and capture the document or text you want me to read."}
 if(/start camera|open camera/.test(t)){start();return "Opening the camera."}
