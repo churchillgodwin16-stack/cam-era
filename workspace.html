@@ -794,9 +794,9 @@ function sendComposerMessage(){
 }
 $("composer").addEventListener("submit",e=>{
  e.preventDefault();
- if(voiceRecorder&&voiceRecorder.state==="recording"){
+ if(voiceRecorder&&!voiceRecorder._handled){
   voiceSubmitAfterStop=true;
-  finishVoiceRecording("send");
+  if(voiceRecorder.state==="recording")finishVoiceRecording("send");
   return;
  }
  sendComposerMessage();
