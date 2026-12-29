@@ -583,7 +583,7 @@ if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustratio
 if(/^(next|next image|next photo|next video|next attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(1);return "Showing the next attachment in this conversation."}
 if(/^(previous|previous image|previous photo|previous video|previous attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(-1);return "Showing the previous attachment in this conversation."}
 if(/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings)[!,. ]*$/.test(t))return "Hello, I’m Cam Era. Use your camera to capture, view, understand or edit photos and videos. What would you like to do?" ;
-if(/^(how are you|how are you doing|how is it going|what's up|whats up)[?.! ]*$/.test(t))return "I’m here and ready to help you work with your camera, photos and videos. What would you like to do?";
+if(/^(how are you|how are you doing|how is it going|what's up|whats up)[?.! ]*$/.test(t))return "I’m doing well, thank you. I’m here and ready to help you work with your camera, photos and videos. What would you like to do?";
 if(/^(thanks|thank you|thanks a lot|many thanks)[!. ]*$/.test(t))return "You're very welcome. What else would you like me to help with?";
 if(/^(bye|goodbye|see you|talk later)[!. ]*$/.test(t))return "Goodbye for now. I'll be here when you're ready to continue.";
 if(/^(who are you|what are you|introduce yourself)[?.! ]*$/.test(t))return "I'm Cam Era. I help you work with what you see, capture, upload and save. You can ask me to read, inspect, count, measure, edit, compare, create, record or organise media. The workspace you're in doesn't restrict the kind of task you can ask about.";
