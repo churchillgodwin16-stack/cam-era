@@ -114,7 +114,7 @@ const tx=db.transaction("items","readwrite");
 tx.objectStore("items").add({blob:lastBlob,category,mediaType:lastBlob.type&&lastBlob.type.startsWith("video/")?"video":"image",createdAt:Date.now()});
 tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
 });
-message("assistant","Saved this "+category+" image in My Creations on this device.");
+message("assistant","Saved this "+category+" "+(lastBlob.type&&lastBlob.type.startsWith("video/")?"video":"photo")+" in My Creations on this device.");
 state("Creation saved");
 }catch(error){message("assistant","I couldn't save this image on your device.")}
 }
@@ -431,6 +431,10 @@ const isVideo=file.type.startsWith("video/");
 if(!isImage&&!isVideo){message("assistant","Please choose an image or video file from your phone.");return}
 if(isVideo&&key!=="event-studio"&&key!=="my-creations"){
 message("assistant","I've received the video. Video review and saving are available in Event Studio and My Creations. Choose a photo here to use this category's image tools.");
+return
+}
+if(isVideo&&key!=="event-studio"&&key!=="my-creations"){
+message("assistant","Video upload is available in Event Studio and My Creations. Choose a photo here to use this category’s image tools.");
 return
 }
 lastBlob=file;
