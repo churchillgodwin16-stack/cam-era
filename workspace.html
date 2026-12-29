@@ -94,7 +94,7 @@ area.appendChild(node);state(type==="video"?"Video captured":"Photo captured");$
 }
 async function start(){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});live.srcObject=stream;await live.play();live.style.display="block";$("resultContent").style.display="none";$("cameraEmpty").style.display="none";$("liveState").textContent="CAMERA LIVE";$("startCamera").textContent="Camera on";$("capture").disabled=false;$("switchCamera").disabled=false;message("assistant","Camera is live. Tell me what you want me to look at.");}catch(e){message("assistant","I couldn't open the camera. Please allow camera access in your browser settings and try again.")}}
 function stop(){if(mediaRecorder&&mediaRecorder.state!="inactive")mediaRecorder.stop();if(recordingTimer){clearTimeout(recordingTimer);recordingTimer=null}recordingStream?.getTracks().forEach(t=>{if(!stream?.getTracks().includes(t))t.stop()});recordingStream=null;stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;live.style.display="none";$("resultContent").style.display="none";$("cameraEmpty").style.display="flex";$("liveState").textContent="CAMERA OFF";$("startCamera").textContent="Start camera";$("capture").disabled=true;$("switchCamera").disabled=true}
-async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
+async function capture(){if(!stream||!live.videoWidth)return;const c=document.createElement("canvas");c.width=live.videoWidth;c.height=live.videoHeight;c.getContext("2d").drawImage(live,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.94));if(blob){lastDetections=[];showBlob(blob,"image");if(key==="photo-studio"||key==="event-studio"||key==="appearance-studio")originalPhotoBlob=blob;message("assistant","Your photo is in the visual display. What would you like me to do with it?");if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}}}
 async function switchCamera(){facing=facing==="environment"?"user":"environment";stop();await start()}
 function openCreationsDB(){
 if(creationDbPromise)return creationDbPromise;
@@ -430,6 +430,7 @@ const isImage=file.type.startsWith("image/");
 const isVideo=file.type.startsWith("video/");
 if(!isImage&&!isVideo){message("assistant","Please choose an image or video file from your phone.");return}
 
+lastDetections=[];
 lastBlob=file;
 if(isImage)originalPhotoBlob=file;
 else originalPhotoBlob=null;
@@ -445,7 +446,7 @@ const t=text.toLowerCase();
 if(/save this|save creation|keep this/.test(t)){saveCurrentCreation();return "Saving the current item in My Creations on this device."}
 if(lastBlob&&lastBlob.type.startsWith("video/")&&key!=="event-studio"&&key!=="my-creations")return "Your video is displayed above. I can keep it here, but this category's current tools work with still photos rather than analysing video. What would you like to do next?";
 if(lastBlob&&lastBlob.type.startsWith("video/")&&key==="event-studio"&&/review|play|watch|view/.test(t))return "Your video is ready in the display above. Use the playback controls there to review it, or say “save this” to keep it in My Creations.";
-if(key==="smart-camera"&&/what do you see|describe|identify|recognise|recognize|analyse|analyze|look at|what is in/.test(t)){
+if(key==="smart-camera"&&/what do you see|what is this|what\s*\x27?s in this|tell me what you see|describe|identify|recognise|recognize|analyse|analyze|look at|what is in/.test(t)){
 if(lastBlob){if(detectorBusy)return "I'm still analysing the latest capture. Please wait for the result.";if(lastDetections.length)return "In the latest image I recognised "+summarizeDetections(lastDetections)+". These are the objects supported by my current detection model; it may miss small, hidden or unfamiliar items.";analyzeObjects(lastBlob);return "Checking the latest captured image for recognisable objects."}
 return "Please start the camera and capture the scene you want me to examine.";
 }
