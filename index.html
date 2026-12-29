@@ -91,9 +91,69 @@
 <div class="composerhint"><span class="spark">✦</span><p><strong>Tell Cam Era what you want to do</strong>Type a simple instruction or use your phone's voice dictation. Commands change to suit the workspace you are using.</p></div>
 <footer class="bottom"><span><strong>Cam Era</strong></span><span class="bottomlinks"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><a href="login.html">Account</a></span></footer>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1"></script>
+
 <script>
-(()=>{const $=id=>document.getElementById(id);const toggle=$("exploreHistoryToggle"),drawer=$("exploreHistoryDrawer"),scrim=$("exploreHistoryScrim"),list=$("exploreHistoryList");let client=null,ownerKey=null;function close(){drawer.classList.remove("open");scrim.classList.remove("open")}function open(){drawer.classList.add("open");scrim.classList.add("open");loadHistory()}function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"chat-"+Date.now().toString(36)}async function loadHistory(){list.replaceChildren();try{if(!ownerKey){if(window.supabase&&window.supabase.createClient){client=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await client.auth.getSession();const userId=data?.session?.user?.id;if(userId)ownerKey=userId;}if(!ownerKey){let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=uuid();localStorage.setItem("cam-era-guest-history-id",guest)}ownerKey="guest:"+guest}}let records=[];if(window.indexedDB){const db=await new Promise((resolve,reject)=>{const req=indexedDB.open("cam-era-chat-history",1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("conversations"))d.createObjectStore("conversations",{keyPath:"id"});if(!d.objectStoreNames.contains("messages")){const s=d.createObjectStore("messages",{keyPath:"id"});s.createIndex("conversationId","conversationId",{unique:false})}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});records=await new Promise((resolve,reject)=>{const req=db.transaction("conversations","readonly").objectStore("conversations").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});db.close();records=records.filter(x=>x.ownerKey===ownerKey)}if(client&&ownerKey&&!ownerKey.startsWith("guest:")){const {data}=await client.from("cam_era_conversations").select("id,title,category,updated_at").order("updated_at",{ascending:false}).limit(100);for(const item of data||[]){if(!records.some(x=>x.id===item.id))records.push({id:item.id,title:item.title,category:item.category,updatedAt:new Date(item.updated_at).getTime()})}}records.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));if(!records.length){const empty=document.createElement("div");empty.className="explore-history-empty";empty.textContent="No conversations yet. Your chats will appear here.";list.appendChild(empty);return}for(const item of records){const btn=document.createElement("button");btn.type="button";btn.className="explore-history-entry";const title=document.createElement("span");title.textContent=item.title||"New conversation";const date=document.createElement("small");date.textContent=new Date(item.updatedAt||Date.now()).toLocaleDateString(undefined,{month:"short",day:"numeric"});btn.append(title,date);btn.addEventListener("click",()=>{close();const category=item.category||"smart-camera";location.href="workspace.html?category="+encodeURIComponent(category)+"&conversation="+encodeURIComponent(item.id)});list.appendChild(btn)}}catch(error){const empty=document.createElement("div");empty.className="explore-history-empty";empty.textContent="Conversation history could not be loaded. Please try again.";list.appendChild(empty);console.warn("Explore history:",error)}}toggle?.addEventListener("click",open);$("exploreHistoryClose")?.addEventListener("click",close);scrim?.addEventListener("click",close)})();
+(()=>{
+const $=id=>document.getElementById(id);
+const toggle=$("exploreHistoryToggle"),drawer=$("exploreHistoryDrawer"),scrim=$("exploreHistoryScrim"),list=$("exploreHistoryList");
+let client=null,ownerKey=null,loading=false,loadAgain=false;
+function close(){drawer.classList.remove("open");scrim.classList.remove("open")}
+function open(event){if(event){event.preventDefault();event.stopPropagation()}drawer.classList.add("open");scrim.classList.add("open");loadHistory()}
+function show(records){
+list.replaceChildren();
+if(!records.length){const empty=document.createElement("div");empty.className="explore-history-empty";empty.textContent="No conversations yet. Your chats will appear here.";list.appendChild(empty);return}
+for(const item of records){
+const btn=document.createElement("button");btn.type="button";btn.className="explore-history-entry";
+const title=document.createElement("span");title.textContent=item.title||"New conversation";
+const date=document.createElement("small");date.textContent=new Date(item.updatedAt||Date.now()).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+btn.append(title,date);
+btn.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();close();const category=item.category||"smart-camera";location.assign("workspace.html?category="+encodeURIComponent(category)+"&conversation="+encodeURIComponent(item.id))});
+list.appendChild(btn);
+}
+}
+function openLocalDB(){
+return new Promise((resolve,reject)=>{
+if(!window.indexedDB){resolve([]);return}
+const req=indexedDB.open("cam-era-chat-history",1);
+req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("conversations"))db.createObjectStore("conversations",{keyPath:"id"});if(!db.objectStoreNames.contains("messages")){const store=db.createObjectStore("messages",{keyPath:"id"});store.createIndex("conversationId","conversationId",{unique:false})}};
+req.onsuccess=()=>{const db=req.result;const tx=db.transaction("conversations","readonly");const get=tx.objectStore("conversations").getAll();get.onsuccess=()=>{const rows=get.result||[];db.close();resolve(rows)};get.onerror=()=>{db.close();reject(get.error)}};
+req.onerror=()=>reject(req.error);
+});
+}
+async function ensureSupabase(){
+if(window.supabase&&window.supabase.createClient)return true;
+await new Promise((resolve,reject)=>{
+const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1";script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Account history service unavailable"));document.head.appendChild(script);
+});
+return !!(window.supabase&&window.supabase.createClient);
+}
+async function loadHistory(){
+if(loading){loadAgain=true;return}loading=true;loadAgain=false;
+list.replaceChildren();const loadingNote=document.createElement("div");loadingNote.className="explore-history-empty";loadingNote.textContent="Loading conversations…";list.appendChild(loadingNote);
+try{
+const local=await openLocalDB();
+try{
+if(await ensureSupabase()){
+client=client||window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const {data}=await client.auth.getSession();const userId=data?.session?.user?.id||null;
+if(userId)ownerKey=userId;
+}
+}catch(error){console.warn("Cam Era account history:",error)}
+if(!ownerKey){let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=window.crypto?.randomUUID?.()||("chat-"+Date.now().toString(36));localStorage.setItem("cam-era-guest-history-id",guest)}ownerKey="guest:"+guest}
+let records=local.filter(item=>item.ownerKey===ownerKey).map(item=>({...item,updatedAt:item.updatedAt||item.createdAt||0}));
+show(records);
+if(client&&!ownerKey.startsWith("guest:")){
+const {data,error}=await client.from("cam_era_conversations").select("id,title,category,updated_at").order("updated_at",{ascending:false}).limit(100);
+if(!error){const merged=new Map(records.map(item=>[item.id,item]));for(const item of data||[]){const prior=merged.get(item.id)||{};merged.set(item.id,{...prior,id:item.id,title:item.title||prior.title,category:item.category||prior.category,updatedAt:new Date(item.updated_at).getTime()})}records=[...merged.values()].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));show(records)}
+}
+}catch(error){console.warn("Explore history:",error);const empty=document.createElement("div");empty.className="explore-history-empty";empty.textContent="Conversation history could not be loaded. Please try again.";list.replaceChildren(empty)}
+finally{loading=false;if(loadAgain&&drawer.classList.contains("open"))loadHistory()}
+}
+toggle?.addEventListener("click",open,true);
+document.addEventListener("click",event=>{const button=event.target?.closest?.("#exploreHistoryToggle");if(button)open(event)},true);
+$("exploreHistoryClose")?.addEventListener("click",close);
+scrim?.addEventListener("click",close);
+})();
 </script>
 </body>
 </html>
