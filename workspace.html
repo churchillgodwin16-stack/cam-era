@@ -723,7 +723,44 @@ const visualArea=document.querySelector(".camera-area");
 visualArea.addEventListener("pointerdown",event=>{if(key!=="my-creations"||creationIndex<0||event.target.closest("button"))return;creationSwipeStart={x:event.clientX,y:event.clientY}});
 visualArea.addEventListener("pointerup",event=>{if(!creationSwipeStart)return;const dx=event.clientX-creationSwipeStart.x,dy=event.clientY-creationSwipeStart.y;creationSwipeStart=null;if(Math.abs(dx)>72&&Math.abs(dx)>Math.abs(dy)*1.25)showCreation(creationIndex+(dx<0?1:-1))});
 visualArea.addEventListener("pointercancel",()=>{creationSwipeStart=null});
-$("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);message("assistant",run(value))});
+const CAM_ERA_ASSISTANT_ENDPOINT="https://cam-era-mcp-gateway.churchillgodwin16.workers.dev/assistant";
+function isDirectCamEraTask(value){
+ const t=value.toLowerCase().trim();
+ return /^(next|next image|next photo|next video|next attachment|previous|previous image|previous photo|previous video|previous attachment|hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings|how are you|how are you doing|what's up|whats up|thanks|thank you|thanks a lot|many thanks|bye|goodbye|see you|talk later|who are you|what are you|introduce yourself|help|what can you do|what do you do|how do i start)[!?. ,]*$/.test(t)
+ || /save this|save creation|keep this|brighten|make it brighter|darken|make it darker|contrast|black and white|grayscale|greyscale|rotate left|rotate right|read this|read the text|scan this|extract text|what does it say|measure|measurement|how wide|how tall|how long|estimate the size|dimensions|count|how many|identify|recognise|recognize|what do you see|what is this|describe|analyse|analyze|inspect the image|look at this|warm portrait|cool portrait|soft studio|monochrome portrait|natural portrait|compare portrait|poster|flyer|invitation|event graphic|start recording|stop recording|mark moment|start watching|stop watching|show snapshots|clear snapshots|open gallery|show creations|my creations|delete this/.test(t);
+}
+async function askCamEraAssistant(){
+ if(!chatClient)throw new Error("SIGN_IN_REQUIRED");
+ const sessionResult=await chatClient.auth.getSession();
+ const accessToken=sessionResult.data?.session?.access_token;
+ if(!accessToken)throw new Error("SIGN_IN_REQUIRED");
+ const history=[...$("messages").querySelectorAll(".message")].slice(-12).map(el=>({
+  role:el.classList.contains("user")?"user":"assistant",content:el.textContent||""
+ })).filter(item=>item.content.trim());
+ const response=await fetch(CAM_ERA_ASSISTANT_ENDPOINT,{
+  method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+accessToken},
+  body:JSON.stringify({category,media:{hasImage:!!(lastBlob&&lastBlob.type.startsWith("image/")),hasVideo:!!(lastBlob&&lastBlob.type.startsWith("video/"))},messages:history})
+ });
+ let responseData={};try{responseData=await response.json()}catch(e){}
+ if(!response.ok||!responseData.reply)throw new Error(responseData.error||"ASSISTANT_UNAVAILABLE");
+ return responseData.reply;
+}
+async function respondToCamEra(value){
+ if(isDirectCamEraTask(value)){message("assistant",run(value));return}
+ const waiting=document.createElement("div");waiting.className="message assistant";waiting.textContent="Thinking…";$("messages").appendChild(waiting);$("messages").scrollTop=$("messages").scrollHeight;
+ try{
+  const reply=await askCamEraAssistant();waiting.remove();message("assistant",reply);
+ }catch(error){
+  waiting.remove();
+  if(error.message==="SIGN_IN_REQUIRED"){
+   message("assistant","I can still use the camera tools here. To have a full open-ended conversation and ask general questions, please sign in to your Cam Era account.");
+  }else{
+   const fallback=run(value);
+   message("assistant",fallback+"\n\nMy conversation service is temporarily unavailable, so I couldn't answer that fully just now.");
+  }
+ }
+}
+$("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);respondToCamEra(value)});
 $("voice").addEventListener("click",()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(recognition){try{recognition.stop()}catch(e){}recognition=null;return}
