@@ -90,7 +90,7 @@ $("capture").addEventListener("click",async()=>{
  try{
   const out=await mcp("tools/call",{name:"capture_current_view",arguments:{}});
   const elapsed=((performance.now()-captureStarted)/1000).toFixed(2);const content=out.result?.content||[];const image=content.find(x=>x.type==="image");
-  if(image){$("result").textContent="Fresh view received in "+elapsed+" seconds. Image delivered privately for visual analysis (not displayed here).";mark(5,"Fresh view returned in "+elapsed+" seconds",true);status("SUCCESS: Cam Era returned the fresh view. The image remains hidden from this test display.");}
+  if(image){const wrap=document.createElement("div");const timing=document.createElement("p");timing.textContent="Fresh image appeared after "+elapsed+" seconds.";const img=document.createElement("img");img.className="result";img.alt="Fresh image returned by Cam Era MCP";img.src="data:"+(image.mimeType||"image/jpeg")+";base64,"+image.data;wrap.append(timing,img);$("result").replaceChildren(wrap);mark(5,"Fresh image appeared after "+elapsed+" seconds",true);status("SUCCESS: the fresh camera image is visible and the exact time-to-appearance is shown above it.");}
   else{const txt=content.map(x=>x.text||"").join(" ");$("result").textContent=txt||"MCP returned no image.";mark(5,"Capture did not return an image: "+txt,false);status("Image delivery did not complete. Check the widget status and retry.");}
  }catch(e){$("result").textContent=e.message;mark(5,"Capture and image return failed: "+e.message,false);status("MCP capture test failed.");}
  finally{$("capture").disabled=false;}
