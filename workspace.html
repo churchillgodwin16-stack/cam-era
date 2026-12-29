@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#000000">
 <title>Cam Era Workspace</title>
 <style>
 :root{color-scheme:dark;--bg:#000000;--text:#edf6fc;--muted:#9aafbf;--cyan:#8cddf5;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}body{overflow:hidden}
-.app{height:100svh;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 15px env(safe-area-inset-bottom)}
+.app{height:100svh;height:100dvh;min-height:0;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 15px env(safe-area-inset-bottom)}
 header{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between}
 .head-left{display:flex;align-items:center;gap:10px;min-width:0}
 #historyToggle{width:38px;height:38px;border:0;background:transparent;color:#f2f2f2;border-radius:10px;font-size:23px;display:grid;place-items:center;flex:none}
@@ -43,13 +43,17 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .message.user{align-self:flex-end;color:#d9f3fb;background:#16364b;padding:8px 11px;border-radius:14px 14px 3px 14px}
 .message.assistant{align-self:flex-start;color:#c8d8e3;padding:4px 2px}
 .composer{flex:none;display:flex;align-items:center;gap:8px;padding:7px 0 calc(7px + env(safe-area-inset-bottom));background:transparent}
-#command{min-width:0;flex:1;border:1px solid #3a3a3a;outline:0;background:#303030;color:#f1f1f1;border-radius:24px;padding:13px 16px;font-size:14px}
+#command{min-width:0;flex:1;border:1px solid #3a3a3a;outline:0;background:#303030;color:#f1f1f1;border-radius:24px;padding:13px 16px;font-size:16px;line-height:1.25;appearance:none;-webkit-appearance:none}
 #command::placeholder{color:#8299aa}
 .composer button{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:#f2f2f2;font-size:17px;display:grid;place-items:center}
 .composer #send{background:#c9eff8;color:#082235;font-size:19px}
 .composer #uploadButton{background:transparent;color:#f2f2f2;font-size:25px;font-weight:400;line-height:1}
 #fileUpload{display:none}
 @media(min-width:700px){.app{padding-left:24px;padding-right:24px}.camera-area{flex-basis:48%}}
+@media(max-height:560px){.app.keyboard-open .camera-area{flex-basis:25%;min-height:92px}.app.keyboard-open .category{padding-top:2px;padding-bottom:5px}.app.keyboard-open .conversation{margin-top:5px}}
+.app.keyboard-open .camera-area{flex-basis:30%;min-height:110px}
+.app.keyboard-open .category{padding-bottom:5px}
+.app.keyboard-open .conversation{margin-top:6px}
 @media(max-height:700px){.camera-area{flex-basis:44%}}
 </style>
 <style id="cam-era-pure-black-background">html,body,:root{background:#000000!important;background-color:#000000!important;background-image:none!important}</style></head>
@@ -764,6 +768,7 @@ async function respondToCamEra(value){
   }
  }
 }
+const appRoot=document.querySelector(".app");$("command").addEventListener("focus",()=>appRoot.classList.add("keyboard-open"));$("command").addEventListener("blur",()=>appRoot.classList.remove("keyboard-open"));
 $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";$("messages").querySelectorAll(".welcome").forEach(el=>el.remove());message("user",value);respondToCamEra(value)});
 $("voice").addEventListener("click",()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
