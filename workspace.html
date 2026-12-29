@@ -46,7 +46,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 #command{min-width:0;flex:1;min-height:46px;max-height:40dvh;overflow-y:auto;resize:none;border:1px solid #3a3a3a;outline:0;background:#303030;color:#f1f1f1;border-radius:24px;padding:13px 16px;font:inherit;font-size:16px;line-height:1.35;appearance:none;-webkit-appearance:none;display:block}
 #command::placeholder{color:#8299aa}
 .composer button{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:#f2f2f2;font-size:17px;display:grid;place-items:center}
-.composer #voiceMode{font-size:10px;font-weight:700;letter-spacing:.5px;padding:0 9px;border-radius:18px;background:#252525;color:#aaa;border:1px solid #454545;min-width:44px}.composer #voiceMode.active{background:#173d31;color:#9bf0c2;border-color:#2b7858}.composer #voice:disabled{opacity:.55}.composer #voice.recording{color:#f2f2f2;background:#303030;font-size:17px;animation:none}.composer #send{background:#c9eff8;color:#082235;font-size:19px}
+.composer #voiceMode{font-size:10px;font-weight:700;letter-spacing:.5px;padding:0 9px;border-radius:18px;background:#252525;color:#aaa;border:1px solid #454545;min-width:44px}.composer #voiceMode.active{background:#173d31;color:#9bf0c2;border-color:#2b7858}.composer #voice:disabled{opacity:.55}.composer #voice.recording{color:#f2f2f2;background:#303030;font-size:17px;animation:none}.composer #voice.recording .voice-stop-indicator{display:block;width:9px;height:9px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08)}.composer #send{background:#c9eff8;color:#082235;font-size:19px}
 .composer #uploadButton{background:transparent;color:#f2f2f2;font-size:25px;font-weight:400;line-height:1}
 #fileUpload{display:none}
 
@@ -755,7 +755,7 @@ async function askCamEraAssistant(){
   body:JSON.stringify({category,media:{hasImage:!!(lastBlob&&lastBlob.type.startsWith("image/")),hasVideo:!!(lastBlob&&lastBlob.type.startsWith("video/"))},messages:history})
  });
  let responseData={};try{responseData=await response.json()}catch(e){}
- if(!response.ok||!responseData.reply)throw new Error(responseData.error||"ASSISTANT_UNAVAILABLE");
+ if(!response.ok||!responseData.reply)throw new Error((responseData.error||"Assistant service returned no reply.")+" (HTTP "+response.status+")");
  return responseData.reply;
 }
 function speakCamEraReply(text){if(!voiceModeActive||!window.speechSynthesis||!text)return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text).slice(0,2400));utterance.rate=1;utterance.pitch=1;utterance.volume=1;utterance.onstart=()=>{voiceSpeaking=true};utterance.onend=()=>{voiceSpeaking=false;if(voiceModeActive)setTimeout(()=>{if(voiceModeActive&&!voiceRecorder&&!voiceTranscribing)startVoiceRecording("live")},350)};utterance.onerror=()=>{voiceSpeaking=false};window.speechSynthesis.speak(utterance)}
@@ -778,7 +778,7 @@ async function respondToCamEra(value){
    console.warn("Cam Era assistant request failed:",error);
    const t=value.toLowerCase().trim();
    if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustration|artwork)[.!? ]*$/.test(t))message("assistant",run(value)+"\n\nThe live conversation service did not respond, so I have not started creating anything.");
-   else message("assistant","I couldn't reach Cam Era's conversation engine just now. Your message was received, but I haven't processed it. Please try again in a moment; I won't pretend I understood it when the assistant service has not replied.");
+   else message("assistant","I couldn't reach Cam Era's conversation engine just now. Your message was received, but I haven't processed it. Please try again in a moment. Service detail: "+String(error.message||"unknown error").slice(0,240));
   }
  }
 }
@@ -839,24 +839,36 @@ function resetVoiceRecognitionButton(){
 }
 function finishVoiceRecording(reason="manual"){
  const recorder=voiceRecorder;
- if(!recorder||recorder.state!=="recording")return;
+ if(!recorder||recorder._handled||recorder.stopRequested)return;
  voiceRecognitionStopReason=reason;
+ recorder.stopRequested=true;
  recorder.state="stopping";
+ if(recorder.restartTimer){clearTimeout(recorder.restartTimer);recorder.restartTimer=null}
  if(voiceRecognitionSilenceTimer){clearTimeout(voiceRecognitionSilenceTimer);voiceRecognitionSilenceTimer=null}
- try{recorder.recognition.stop()}catch(error){handleVoiceRecognitionEnd(recorder)}
+ try{if(recorder.recognition)recorder.recognition.stop();else handleVoiceRecognitionEnd(recorder)}catch(error){handleVoiceRecognitionEnd(recorder)}
+}
+function renderVoiceDraft(recorder){
+ const finalText=[recorder.priorFinal,recorder.sessionFinal,recorder.sessionInterim].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
+ $("command").value=[recorder.originalDraft,finalText].filter(Boolean).join(" ").trim();
+ resizeComposer();
+ $("command").dispatchEvent(new Event("input",{bubbles:true}));
 }
 function handleVoiceRecognitionEnd(recorder){
  if(recorder._handled)return;
  recorder._handled=true;
- const finalText=[voiceRecognitionFinal,voiceRecognitionInterim].filter(Boolean).join(" ").trim();
+ if(recorder.restartTimer){clearTimeout(recorder.restartTimer);recorder.restartTimer=null}
+ const finalText=[recorder.priorFinal,recorder.sessionFinal,recorder.sessionInterim].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
  if(voiceRecorder===recorder)voiceRecorder=null;
  voiceTranscribing=false;
  resetVoiceRecognitionButton();
  if(finalText){
   $("command").value=[recorder.originalDraft,finalText].filter(Boolean).join(" ").trim();
+  resizeComposer();
  }
- voiceRecognitionFinal="";
- voiceRecognitionInterim="";
+ if(recorder.fatalError&&!voiceSubmitAfterStop)console.warn("Cam Era dictation stopped:",recorder.fatalError);
+ recorder.priorFinal="";
+ recorder.sessionFinal="";
+ recorder.sessionInterim="";
  if(voiceSubmitAfterStop){
   voiceSubmitAfterStop=false;
   sendComposerMessage();
@@ -864,29 +876,26 @@ function handleVoiceRecognitionEnd(recorder){
   $("command").focus();
  }
 }
-function startVoiceRecording(mode="manual"){
- if(voiceTranscribing||voiceRecorder)return;
+function startVoiceRecognitionSession(recorder){
+ if(recorder._handled||recorder.stopRequested)return;
  const SpeechRecognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SpeechRecognitionClass){
-  return;
- }
- voiceRecognitionMode=mode;
- voiceRecognitionStopReason="manual";
- voiceRecognitionFinal="";
- voiceRecognitionInterim="";
+ if(!SpeechRecognitionClass){recorder.fatalError="speech-recognition-unavailable";handleVoiceRecognitionEnd(recorder);return}
  try{
   const recognitionInstance=new SpeechRecognitionClass();
-  const recorder={state:"recording",recognition:recognitionInstance,originalDraft:$("command").value.trim(),errorText:""};
-  voiceRecorder=recorder;
+  recorder.recognition=recognitionInstance;
+  recorder.sessionFinal="";
+  recorder.sessionInterim="";
   recognitionInstance.lang=navigator.language||"en-US";
-  recognitionInstance.continuous=mode==="manual";
+  recognitionInstance.continuous=true;
   recognitionInstance.interimResults=true;
   recognitionInstance.maxAlternatives=1;
   recognitionInstance.onstart=()=>{
+   if(recorder._handled||recorder.stopRequested)return;
+   recorder.state="recording";
    $("voice").classList.add("recording");
    $("voice").setAttribute("aria-label","Stop dictation");
    $("voice").title="Stop dictation";
-   $("voice").innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>';
+   $("voice").innerHTML='<span class="voice-stop-indicator" aria-hidden="true"></span>';
   };
   recognitionInstance.onresult=event=>{
    const finalParts=[];
@@ -897,31 +906,59 @@ function startVoiceRecording(mode="manual"){
     if(event.results[i].isFinal)finalParts.push(phrase);
     else interimParts.push(phrase);
    }
-   voiceRecognitionFinal=finalParts.join(" ").trim();
-   voiceRecognitionInterim=interimParts.join(" ").trim();
-   const spoken=[voiceRecognitionFinal,voiceRecognitionInterim].filter(Boolean).join(" ").trim();
-   $("command").value=[recorder.originalDraft,spoken].filter(Boolean).join(" ").trim();
-   resizeComposer();
-   $("command").dispatchEvent(new Event("input",{bubbles:true}));
-   if(mode==="live"&&voiceRecognitionFinal){
+   recorder.sessionFinal=finalParts.join(" ").trim();
+   recorder.sessionInterim=interimParts.join(" ").trim();
+   renderVoiceDraft(recorder);
+   if(recorder.mode==="live"&&recorder.sessionFinal){
+    recorder.stopRequested=true;
     recorder.state="stopping";
-    try{recognitionInstance.stop()}catch(error){}
+    try{recognitionInstance.stop()}catch(error){handleVoiceRecognitionEnd(recorder)}
    }
   };
   recognitionInstance.onerror=event=>{
-   if(event.error!=="aborted"&&event.error!=="no-speech"){
+   if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error)){
+    recorder.fatalError=event.error;
+    recorder.stopRequested=true;
+   }else if(event.error!=="aborted"&&event.error!=="no-speech"){
+    recorder.fatalError=event.error;
     console.warn("Cam Era speech recognition error:",event.error);
-    recorder.errorText=event.error;
    }
   };
-  recognitionInstance.onend=()=>handleVoiceRecognitionEnd(recorder);
+  recognitionInstance.onend=()=>{
+   if(recorder._handled)return;
+   if(recorder.mode==="manual"&&!recorder.stopRequested&&!recorder.fatalError&&recorder.restartCount<30){
+    recorder.priorFinal=[recorder.priorFinal,recorder.sessionFinal].filter(Boolean).join(" ").trim();
+    recorder.sessionFinal="";
+    recorder.sessionInterim="";
+    recorder.restartCount++;
+    recorder.state="restarting";
+    recorder.restartTimer=setTimeout(()=>{
+     recorder.restartTimer=null;
+     if(!recorder._handled&&!recorder.stopRequested)startVoiceRecognitionSession(recorder);
+    },350);
+    return;
+   }
+   handleVoiceRecognitionEnd(recorder);
+  };
   recognitionInstance.start();
  }catch(error){
-  voiceRecorder=null;
-  resetVoiceRecognitionButton();
-  console.warn("Cam Era speech recognition could not start:",error);
+  recorder.fatalError=error&&error.message?error.message:"recognition-start-failed";
+  handleVoiceRecognitionEnd(recorder);
  }
 }
+function startVoiceRecording(mode="manual"){
+ if(voiceTranscribing||voiceRecorder)return;
+ const SpeechRecognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognitionClass)return;
+ voiceRecognitionMode=mode;
+ voiceRecognitionStopReason="manual";
+ voiceRecognitionFinal="";
+ voiceRecognitionInterim="";
+ const recorder={state:"starting",mode,recognition:null,originalDraft:$("command").value.trim(),priorFinal:"",sessionFinal:"",sessionInterim:"",restartCount:0,restartTimer:null,stopRequested:false,fatalError:"",_handled:false};
+ voiceRecorder=recorder;
+ startVoiceRecognitionSession(recorder);
+}
+
 $("voiceMode").addEventListener("click",()=>{
  voiceModeActive=!voiceModeActive;$("voiceMode").classList.toggle("active",voiceModeActive);
  $("voiceMode").textContent=voiceModeActive?"LIVE ON":"LIVE";
