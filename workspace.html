@@ -181,7 +181,7 @@ async function restoreChatConversation(id){
 async function startNewChat(){
  await chatWriteQueue;currentConversationId=chatUuid();currentConversationTitle="New conversation";localStorage.setItem(activeChatStorageKey(),currentConversationId);$("messages").replaceChildren();resetVisualForChat();
  await persistChatRecord().catch(error=>console.warn("Cam Era new chat:",error));chatReady=true;
- message("assistant","Hello! I'm Cam Era. What would you like to work on today? You can ask a question, share a photo or video, or tell me what you need. I'll choose the right tools while keeping you in this workspace.");await refreshChatHistory();
+ const welcome=document.createElement("div");welcome.className="message assistant welcome";welcome.textContent="Hello, I’m Cam Era. Use your camera to capture, view, understand or edit photos and videos. What would you like to do?";$("messages").appendChild(welcome);await refreshChatHistory();
 }
 async function initializeChatHistory(){
  try{
@@ -576,12 +576,12 @@ function run(text){
 const t=text.toLowerCase().trim();
 if(/^(next|next image|next photo|next video|next attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(1);return "Showing the next attachment in this conversation."}
 if(/^(previous|previous image|previous photo|previous video|previous attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(-1);return "Showing the previous attachment in this conversation."}
-if(/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings)[!,. ]*$/.test(t))return "Hello! It's good to have you here. I'm Cam Era. What would you like to do today? You can ask me something, share a photo or video, or tell me what you need. I'll work out which tools are useful.";
-if(/^(how are you|how are you doing|how is it going|what's up|whats up)[?.! ]*$/.test(t))return "I'm here and ready to help. How are you doing? What would you like us to work on?";
+if(/^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening|good day|greetings)[!,. ]*$/.test(t))return "Hello, I’m Cam Era. Use your camera to capture, view, understand or edit photos and videos. What would you like to do?" ;
+if(/^(how are you|how are you doing|how is it going|what's up|whats up)[?.! ]*$/.test(t))return "I’m here and ready to help you work with your camera, photos and videos. What would you like to do?";
 if(/^(thanks|thank you|thanks a lot|many thanks)[!. ]*$/.test(t))return "You're very welcome. What else would you like me to help with?";
 if(/^(bye|goodbye|see you|talk later)[!. ]*$/.test(t))return "Goodbye for now. I'll be here when you're ready to continue.";
 if(/^(who are you|what are you|introduce yourself)[?.! ]*$/.test(t))return "I'm Cam Era. I help you work with what you see, capture, upload and save. You can ask me to read, inspect, count, measure, edit, compare, create, record or organise media. The workspace you're in doesn't restrict the kind of task you can ask about.";
-if(/^(help|what can you do|what do you do|how do i start)[?.! ]*$/.test(t))return "You can talk to me naturally. Share a photo or video and tell me what you want done, or ask me a question. I can currently read visible text, recognise supported objects, count and estimate measurements with a reference, adjust photos, compare portrait finishes, create event artwork, record clips, watch for movement while the page is open, and organise saved work. These tools are available across workspaces; the category name is only a starting point.";
+if(/^(help|what can you do|what do you do|how do i start)[?.! ]*$/.test(t))return "Capture or upload a photo or video, then tell me what you want to see, check or change. I’ll guide you to the camera tools available for that task.";
 if(/save this|save creation|keep this/.test(t)){saveCurrentCreation();return "Saving the current item in My Creations on this device."}
 
 if(lastBlob&&lastBlob.type.startsWith("video/")&&/play|watch|review|view/.test(t)){const v=$("resultContent").querySelector("video");if(v)v.play().catch(()=>{});return "Your selected video is ready in the visual display. Use its playback controls to review it."}
@@ -764,7 +764,7 @@ async function respondToCamEra(value){
   }
  }
 }
-$("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);respondToCamEra(value)});
+$("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";$("messages").querySelectorAll(".welcome").forEach(el=>el.remove());message("user",value);respondToCamEra(value)});
 $("voice").addEventListener("click",()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(recognition){try{recognition.stop()}catch(e){}recognition=null;return}
