@@ -22,6 +22,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .history-entry small{color:#777;font-size:9px;white-space:nowrap}
 .history-empty{color:#858585;font-size:12px;line-height:1.6;padding:14px 9px}
 .history-foot{border-top:1px solid #252525;padding:12px 4px 7px;color:#888;font-size:10px;line-height:1.5}
+.account-panel{border-top:1px solid #292929;padding:13px 4px 12px;display:flex;flex-direction:column;gap:8px}.account-summary{display:flex;align-items:center;gap:10px;min-width:0}.account-avatar{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:#172f40;color:#a9e6fa;font-size:17px}.account-copy{min-width:0;flex:1}.account-title{font-size:12px;font-weight:650;color:#f2f5f7}.account-email{font-size:10px;color:#a2b0ba;overflow-wrap:anywhere;margin-top:3px}.account-actions{display:flex;gap:8px}.account-actions button{flex:1;min-width:0;border:1px solid #353535;border-radius:9px;background:#151515;color:#e9f4f8;padding:10px 8px;font-size:11px;font-weight:650}.account-actions button.primary{background:#d4f3fb;color:#092235;border-color:#d4f3fb}.account-status{font-size:10px;color:#8cddaf}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.mark{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#b9f0fb,#55b7df);color:#082033;font-weight:900}.brand b{font-size:14px;letter-spacing:.1px}.brand-cam{color:#8cddff}.brand-era{color:#86e0b0}.workspace-nav{flex:none;display:flex;align-items:center;justify-content:flex-start;padding:1px 0 7px}.back{display:inline-flex;align-items:center;gap:7px;color:#c5d8e4;text-decoration:none;font-size:12px;font-weight:600;padding:6px 9px 6px 2px;border-radius:8px}.back:active{background:#171717}
 .category{flex:none;padding:5px 1px 10px;font-size:16px;font-weight:650;letter-spacing:-.3px}
 .camera-area{position:relative;flex:0 0 48%;min-height:220px;max-height:none;overflow:hidden;background:#000000;border-radius:8px}
@@ -64,6 +65,7 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <div class="history-scrim" id="historyScrim"></div><aside class="history-drawer" id="historyDrawer" aria-label="Chat history">
 <div class="history-top"><span>Chat history</span><button type="button" id="historyClose" aria-label="Close history">×</button></div>
 <button type="button" id="newChatButton">＋ New chat</button><div id="historyList"><div class="history-empty">Your conversations will appear here.</div></div>
+<section class="account-panel" aria-label="Account"><div class="account-summary"><div class="account-avatar" id="accountAvatar">●</div><div class="account-copy"><div class="account-title" id="accountTitle">Cam Era account</div><div class="account-email" id="accountEmail">Checking sign-in status…</div></div></div><div class="account-actions"><button type="button" id="accountSettings">Account details</button><button type="button" class="primary" id="accountAction">Sign in</button></div><div class="account-status" id="accountStatus" aria-live="polite">Checking account…</div></section>
 <div class="history-foot" id="historyFoot">History is saved on this device. Sign in to sync it across devices.</div></aside>
 <nav class="workspace-nav"><a class="back" href="./" aria-label="Back to Explore"><span aria-hidden="true">←</span><span>All categories</span></a></nav>
 <div class="category" id="categoryName">Camera Workspace</div>
@@ -192,13 +194,34 @@ async function startNewChat(){
  await persistChatRecord().catch(error=>console.warn("Cam Era new chat:",error));chatReady=true;
  const welcome=document.createElement("div");welcome.className="message assistant welcome";welcome.textContent="Hello, I’m Cam Era. Use your camera to capture, view, understand or edit photos and videos. What would you like to do?";$("messages").appendChild(welcome);await refreshChatHistory();
 }
+function renderAccountState(user){
+ const signedIn=!!user;
+ $("accountTitle").textContent=signedIn?"Signed in":"Guest account";
+ $("accountEmail").textContent=signedIn?(user.email||"Email address unavailable"):"You are using Cam Era as a guest.";
+ $("accountAvatar").textContent=signedIn?(user.email||"C").trim().charAt(0).toUpperCase():"●";
+ $("accountAction").textContent=signedIn?"Sign out":"Sign in";
+ $("accountStatus").textContent=signedIn?"Account active · conversations can sync":"Not signed in · sign in to sync your conversations";
+ $("historyFoot").textContent=signedIn?"Your chat history is private to your account and syncs when you sign in on another device.":"History is saved privately in this browser. Sign in to sync conversations across devices.";
+}
+function guestOwnerKey(){let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=chatUuid();localStorage.setItem("cam-era-guest-history-id",guest)}return "guest:"+guest}
+async function handleAccountAction(){
+ if(!chatClient){$("accountStatus").textContent="Account service is unavailable. Please reload and try again.";return}
+ if(!chatUserId){const redirect=encodeURIComponent(location.href);location.href="./login.html?redirect="+redirect;return}
+ $("accountAction").disabled=true;$("accountStatus").textContent="Signing out…";
+ try{const {error}=await chatClient.auth.signOut();if(error)throw error;chatUserId=null;chatOwnerKey=guestOwnerKey();chatReady=false;await refreshChatHistory();await startNewChat();renderAccountState(null);$("accountStatus").textContent="You are signed out."}
+ catch(error){$("accountStatus").textContent=error?.message||"Sign out failed. Please try again."}
+ finally{$("accountAction").disabled=false}
+}
+function showAccountDetails(){
+ $("accountStatus").textContent=chatUserId?"Your Cam Era account is active. The email shown above is the account currently signed in.":"Guest mode is active. Choose Sign in to access your account.";
+}
 async function initializeChatHistory(){
  try{
-  if(window.supabase&&window.supabase.createClient){chatClient=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await chatClient.auth.getSession();chatUserId=data?.session?.user?.id||null}
-  if(chatUserId){chatOwnerKey=chatUserId;$("historyFoot").textContent="Your chat history is private to your account and syncs when you sign in on another device."}
-  else{let guest=localStorage.getItem("cam-era-guest-history-id");if(!guest){guest=chatUuid();localStorage.setItem("cam-era-guest-history-id",guest)}chatOwnerKey="guest:"+guest;$("historyFoot").textContent="History is saved privately in this browser. Sign in to sync conversations across devices."}
+  if(window.supabase&&window.supabase.createClient){chatClient=window.supabase.createClient("https://daijqzghdydvmugogdky.supabase.co","sb_publishable_03YZkhRfd0JvyZhciHa9fg_WXQru7X3",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data}=await chatClient.auth.getSession();chatUserId=data?.session?.user?.id||null;renderAccountState(data?.session?.user||null);chatClient.auth.onAuthStateChange((_event,session)=>{chatUserId=session?.user?.id||null;chatOwnerKey=chatUserId||guestOwnerKey();renderAccountState(session?.user||null);if(chatReady)refreshChatHistory().catch(error=>console.warn("Cam Era account history refresh:",error))})}
+  else{renderAccountState(null)}
+  chatOwnerKey=chatUserId||guestOwnerKey();
   await openChatDB();await refreshChatHistory();await startNewChat();
- }catch(error){console.warn("Cam Era chat history unavailable:",error);chatReady=true;if(!$("messages").children.length)appendMessage("assistant","Hello! I'm Cam Era. What would you like to work on today?")}
+ }catch(error){console.warn("Cam Era chat history unavailable:",error);renderAccountState(null);chatReady=true;if(!$("messages").children.length)appendMessage("assistant","Hello! I’m Cam Era. What would you like to work on today?")}
 }
 function showBlob(blob,type){
 lastBlob=blob;if(activeDisplayUrl){URL.revokeObjectURL(activeDisplayUrl);activeDisplayUrl=null}const url=URL.createObjectURL(blob);activeDisplayUrl=url;live.style.display="none";$("resultContent").style.display="flex";$("cameraEmpty").style.display="none";const area=$("resultContent");area.replaceChildren();const node=document.createElement(type==="video"?"video":"img");node.src=url;
@@ -982,6 +1005,8 @@ $("voice").addEventListener("click",()=>{
  startVoiceRecording("manual");
 });
 $("historyToggle").addEventListener("click",openHistory);
+$("accountAction").addEventListener("click",handleAccountAction);
+$("accountSettings").addEventListener("click",showAccountDetails);
 $("historyClose").addEventListener("click",closeHistory);
 $("historyScrim").addEventListener("click",closeHistory);
 $("newChatButton").addEventListener("click",()=>{closeHistory();startNewChat()});
