@@ -33,6 +33,8 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 #command::placeholder{color:#8299aa}
 .composer button{width:39px;height:39px;flex:none;border:0;border-radius:50%;background:#172c3c;color:#dff5fd;font-size:17px}
 .composer #send{background:#c9eff8;color:#082235;font-size:19px}
+.composer #uploadButton{background:#172c3c;color:#dff5fd;font-size:24px;font-weight:400;line-height:1}
+#fileUpload{display:none}
 @media(min-width:700px){.app{padding-left:24px;padding-right:24px}.camera-area{flex-basis:48%}}
 @media(max-height:700px){.camera-area{flex-basis:44%}}
 </style>
@@ -53,6 +55,8 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <div id="messages" aria-live="polite"><div class="message assistant">Tell me what you want to see, understand or do. You can type or use your microphone.</div></div>
 </section>
 <form class="composer" id="composer">
+<input id="fileUpload" type="file" accept="image/*,video/*" aria-label="Choose a photo or video">
+<button type="button" id="uploadButton" aria-label="Upload a photo or video" title="Upload from your phone">＋</button>
 <input id="command" type="text" placeholder="Message Cam Era…" autocomplete="off" aria-label="Message Cam Era">
 <button type="button" id="voice" aria-label="Voice input">🎙</button>
 <button type="submit" id="send" aria-label="Send message">↑</button>
@@ -420,6 +424,31 @@ showBlob(blob,"image");state("Event artwork ready");
 message("assistant","Your event artwork is ready. You can long-press the image to save it. Capture a photo first if you want it used as the background.");
 }catch(error){state("Design unavailable");message("assistant","I couldn't create the event artwork this time. Please try a shorter description or capture a photo again.")}
 }
+async function handlePhoneUpload(file){
+if(!file)return;
+const isImage=file.type.startsWith("image/");
+const isVideo=file.type.startsWith("video/");
+if(!isImage&&!isVideo){message("assistant","Please choose an image or video file from your phone.");return}
+if(isVideo&&key!=="event-studio"&&key!=="my-creations"){
+message("assistant","I've received the video. Video review and saving are available in Event Studio and My Creations. Choose a photo here to use this category's image tools.");
+return
+}
+lastBlob=file;
+if(isImage)originalPhotoBlob=file;
+else originalPhotoBlob=null;
+showBlob(file,isVideo?"video":"image");
+state(isVideo?"Uploaded video ready":"Uploaded photo ready");
+message("assistant","I've loaded your "+(isVideo?"video":"photo")+" from your phone. It is now in the visual workspace.");
+if(isVideo){
+message("assistant",key==="event-studio"?"You can review this clip here, then say “save this” to keep it in My Creations.":"You can review this clip and say “save this” to keep it in My Creations.");
+return
+}
+if(key==="read-scan")await readTextFromImage(file);
+else if(key==="smart-camera"||key==="count-measure"){
+if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}
+await analyzeObjects(file);
+}
+}
 function run(text){
 const t=text.toLowerCase();
 if(/save this|save creation|keep this/.test(t)){saveCurrentCreation();return "Saving the current image in My Creations on this device."}
@@ -504,6 +533,7 @@ if(key==="event-studio"&&/help|what can you do|video|record/.test(t))return "Eve
 if(/help|what can you do/.test(t)){return "Choose any category to explore Cam Era. You can also ask about something outside its label; the category is a starting point, not a restriction."}
 return "I've received your request. This category's image-processing tools are being built out. I won't pretend to analyse or edit something until the required capability is available.";
 }
+$("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
 $("composer").addEventListener("submit",e=>{e.preventDefault();const value=$("command").value.trim();if(!value)return;$("command").value="";message("user",value);message("assistant",run(value))});
 $("voice").addEventListener("click",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$("command").focus();message("assistant","Voice recognition isn't available in this browser. Use the microphone on your phone keyboard to dictate.");return}if(recognition){recognition.stop();recognition=null;return}recognition=new SR();recognition.lang=navigator.language||"en-US";recognition.interimResults=true;recognition.onresult=e=>{let transcript="";for(let i=e.resultIndex;i<e.results.length;i++)transcript+=e.results[i][0].transcript;$("command").value=transcript};recognition.onerror=()=>{message("assistant","Voice input stopped. You can try again or use your keyboard microphone.");recognition=null};recognition.onend=()=>{recognition=null};recognition.start()});
