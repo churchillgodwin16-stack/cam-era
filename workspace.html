@@ -767,7 +767,7 @@ function isDirectCamEraTask(value){
  if(hasMedia&&/(this image|this photo|the photo|the image|the picture|in this picture|in this image|in this photo|how many (objects|people|chairs|cars|items)|count (the|these|all)|identify (the|these|this)|describe (the|this)|what do you see|what is in (this|the)|what'?s in (this|the) (picture|photo|image)|tell me what you see|tell me what is in (this|the))/.test(t))return true;
  return false;
 }
-async function askCamEraAssistant(){
+async function askCamEraAssistant(currentMessage){
  if(!chatClient)throw new Error("SIGN_IN_REQUIRED");
  const sessionResult=await chatClient.auth.getSession();
  const accessToken=sessionResult.data?.session?.access_token;
@@ -775,12 +775,19 @@ async function askCamEraAssistant(){
  const history=[...$("messages").querySelectorAll(".message")].filter(el=>{
   const content=(el.textContent||"").trim();
   return content && content!=="Thinking…";
- }).slice(-12).map(el=>({
+ }).map(el=>({
   role:el.classList.contains("user")?"user":"assistant",content:el.textContent||""
  })).filter(item=>item.content.trim());
+ // A previous response may finish while a new request is being prepared.
+ // Always make this request end with the exact user message being answered.
+ while(history.length&&history[history.length-1].role!=="user")history.pop();
+ const latest=String(currentMessage||"").trim();
+ if(!latest)throw new Error("Please enter a message first.");
+ if(!history.length||history[history.length-1].content.trim()!==latest)history.push({role:"user",content:latest});
+ const messages=history.slice(-12);
  const response=await fetch(CAM_ERA_ASSISTANT_ENDPOINT,{
   method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+accessToken},
-  body:JSON.stringify({category,media:{hasImage:!!(lastBlob&&lastBlob.type.startsWith("image/")),hasVideo:!!(lastBlob&&lastBlob.type.startsWith("video/"))},messages:history})
+  body:JSON.stringify({category,media:{hasImage:!!(lastBlob&&lastBlob.type.startsWith("image/")),hasVideo:!!(lastBlob&&lastBlob.type.startsWith("video/"))},messages})
  });
  let responseData={};try{responseData=await response.json()}catch(e){}
  if(!response.ok||!responseData.reply)throw new Error((responseData.error||"Assistant service returned no reply.")+(responseData.detail?" — "+responseData.detail:"")+" (HTTP "+response.status+")");
@@ -797,7 +804,7 @@ async function respondToCamEra(value){
  if(isDirectCamEraTask(value)){const result=run(value);message("assistant",result);speakCamEraReply(result);return}
  const waiting=document.createElement("div");waiting.className="message assistant";waiting.textContent="Thinking…";$("messages").appendChild(waiting);$("messages").scrollTop=$("messages").scrollHeight;
  try{
-  const reply=await askCamEraAssistant();waiting.remove();message("assistant",reply);speakCamEraReply(reply);
+  const reply=await askCamEraAssistant(value);waiting.remove();message("assistant",reply);speakCamEraReply(reply);
  }catch(error){
   waiting.remove();
   if(error.message==="SIGN_IN_REQUIRED"){
@@ -949,9 +956,18 @@ function startVoiceRecognitionSession(recorder){
    if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error)){
     recorder.fatalError=event.error;
     recorder.stopRequested=true;
+    const explanations={
+     "not-allowed":"Microphone or speech-recognition permission was denied. Allow microphone access for this website in your browser settings, then try again.",
+     "service-not-allowed":"This browser's speech-recognition service is unavailable right now. Try the keyboard dictation microphone instead.",
+     "audio-capture":"The browser could not access a microphone. Check that no other app is holding it, then try again.",
+     "language-not-supported":"Speech recognition does not support the selected device language. Change the device language or use keyboard dictation."
+    };
+    state("Voice input stopped");
+    message("assistant",explanations[event.error]||"Voice input stopped because the microphone could not be accessed.");
    }else if(event.error!=="aborted"&&event.error!=="no-speech"){
     recorder.fatalError=event.error;
     console.warn("Cam Era speech recognition error:",event.error);
+    state("Voice input interrupted");
    }
   };
   recognitionInstance.onend=()=>{
@@ -979,7 +995,11 @@ function startVoiceRecognitionSession(recorder){
 function startVoiceRecording(mode="manual"){
  if(voiceTranscribing||voiceRecorder)return;
  const SpeechRecognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SpeechRecognitionClass)return;
+ if(!SpeechRecognitionClass){
+  message("assistant","Voice dictation is not available in this browser session. The microphone button cannot transcribe speech here. Please use the keyboard microphone dictation, or open Cam Era in a browser that supports speech recognition.");
+  state("Voice dictation unavailable");
+  return;
+ }
  voiceRecognitionMode=mode;
  voiceRecognitionStopReason="manual";
  voiceRecognitionFinal="";
