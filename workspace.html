@@ -56,6 +56,9 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .measurement-panel .measure-row{display:flex;gap:8px;align-items:center}
 .measurement-panel .measure-row input{flex:1;width:70px}
 #messages.tool-task{display:flex;flex-direction:column;gap:9px}
+.level-gauge.guide-digital .level-bubble{width:16px;height:16px;border-radius:4px;border:2px solid #d9f1fb;background:#9bdff2;box-shadow:0 0 14px #55d7f077}
+.level-gauge.guide-digital .level-bubble:after{display:none}
+.level-gauge.guide-bubble .level-bubble{width:48px;height:48px;border-radius:50%}
 .level-gauge.guide-bob .level-crosshair:after{display:none}
 .level-gauge.guide-bob .level-bubble{width:20px;height:20px;border:2px solid #e8f5fb;background:#d5e7ef;box-shadow:0 0 12px #8bcde055}
 .level-gauge.guide-bob .level-bubble:after{inset:3px;background:#8da6b5}
@@ -760,7 +763,7 @@ async function openLevelTool(mode,variant="digital"){
  levelMode=mode;levelVariant=variant;activeMeasurementTool=mode==="plumb"?"Plumb":mode==="angle"?"Angle Finder":"Spirit Level";
  document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
  $("levelCalibrate").hidden=mode!=="angle";
- const gauge=document.querySelector(".level-gauge");gauge.classList.remove("guide-bob","guide-laser");if(mode==="plumb"&&variant==="bob")gauge.classList.add("guide-bob");if(mode==="plumb"&&variant==="laser")gauge.classList.add("guide-laser");
+ const gauge=document.querySelector(".level-gauge");gauge.classList.remove("guide-bubble","guide-digital","guide-bob","guide-laser");if(mode==="plumb")gauge.classList.add("guide-"+variant);
  $("levelBack").textContent=mode==="plumb"?"← Back to Plumb methods":"← Back to Measurement";
  $("levelTitle").textContent=mode==="plumb"?({bubble:"Bubble-style Plumb Guide",digital:"Digital Plumb",bob:"Digital Plumb Bob Guide",laser:"Laser-style Plumb Alignment"}[variant]||"Digital Plumb"):mode==="angle"?"Angle Finder":"Digital Spirit Level";
  $("levelHelp").textContent=mode==="plumb"?(variant==="bubble"?"Digital vial-style bubble: hold the phone flush against the vertical edge. The phone sensor moves the bubble; there is no liquid vial inside the phone.":variant==="bob"?"Digital plumb-bob guide: hold the phone beside the edge. The hanging line and weight respond to the phone's orientation sensor to help you compare vertical alignment. This is a screen simulation, not a physical hanging weight.":variant==="laser"?"Laser-style on-screen reference: hold the phone beside the edge and use the bright vertical guide as a visual reference. Your phone does not project a real laser.":"Hold the phone firmly against the straight edge of the wood. The phone measures its own orientation, so it must sit flush against the edge."):mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
