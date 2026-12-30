@@ -648,7 +648,7 @@ if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibratio
 }
 
 const categoryTools={
- "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Video","Record a video clip up to the current app limit."],["Object check","Count supported everyday objects in a captured image."],["Image quality","Check brightness and blur using local image processing."]],
+ "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Video","Record a video clip up to the current app limit."],["Object check","Count supported everyday objects in a captured image."],["Switch camera","Switch between the front and rear camera."]],
  "read-scan":[["Read text","Extract visible printed English text from a photo."],["Document scan","Straighten and prepare a document image for saving."]],
  "photo-studio":[["Rotate photo","Rotate a captured photo left or right."],["Light & contrast","Adjust brightness, contrast and grayscale."],["Compress","Resize and reduce image file size."]],
  "event-studio":[["Record event","Record and keep a video clip."],["Mark moment","Save a timestamped moment while recording."],["Review clip","Play a recorded video."],["Save recording","Keep a recording in My Creations."]],
@@ -673,19 +673,21 @@ function handleLevelOrientation(event){
  levelLastBeta=event.beta;levelLastGamma=event.gamma;
  let first,second;
  if(levelMode==="plumb"){
-  const beta=Math.abs(event.beta-levelOffsetBeta),gamma=Math.abs(event.gamma-levelOffsetGamma);
-  first=Math.min(beta,Math.abs(180-beta));second=gamma;
+  first=Math.abs(Math.abs(event.beta)-90);second=Math.abs(event.gamma);
+ }else if(levelMode==="level"){
+  first=Math.abs(event.beta);second=Math.abs(event.gamma);
  }else{
-  first=Math.abs(event.beta-levelOffsetBeta);second=Math.abs(event.gamma-levelOffsetGamma);
+  first=Math.abs(event.beta);second=Math.abs(event.gamma);
+  $("levelStatus").textContent="Tilt: "+event.beta.toFixed(1)+"° pitch · "+event.gamma.toFixed(1)+"° roll";
  }
  const error=Math.sqrt(first*first+second*second),good=error<=1.5;
  $("levelReading").textContent=error.toFixed(1)+"°";
- $("levelStatus").textContent=good?"Aligned — within 1.5°":"Adjust the phone until the guide is centred";
+ if(levelMode!=="angle")$("levelStatus").textContent=good?"Aligned — within 1.5°":"Adjust the phone until the guide is centred";
  $("levelStatus").classList.toggle("good",good);
  const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
 async function openLevelTool(mode){
- levelMode=mode;$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":"Digital Spirit Level";
+ levelMode=mode;$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":mode==="angle"?"Angle Finder":"Digital Spirit Level";
  $("levelHelp").textContent=mode==="plumb"?"Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble. The phone checks its own alignment, so it must sit flush against the wood.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
  $("levelOverlay").classList.add("open");$("levelReading").textContent="Waiting for sensor…";$("levelStatus").textContent="Requesting motion sensor access…";
  try{
@@ -704,6 +706,9 @@ function selectCategoryTool(name,description,button){
  $("toolDescription").textContent=name+": "+description;
  if(name==="Plumb"){openLevelTool("plumb");return}
  if(name==="Spirit Level"){openLevelTool("level");return}
+ if(name==="Angle Finder"){openLevelTool("angle");return}
+ if(name==="Area Calculator"){message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
+ if(name==="Material Calculator"){message("assistant","Tile Calculator is ready. First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. I will calculate the tile count with 10% allowance.");return}
  if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
  if(name==="Object Counter"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object Counter selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
  if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
