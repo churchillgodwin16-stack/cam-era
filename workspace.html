@@ -32,15 +32,37 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .camera-actions button{border:0;color:#f4fbff;background:#142b3cdd;border-radius:50%;width:42px;height:42px;font-size:17px}
 .camera-actions .start{width:auto;height:38px;border-radius:22px;padding:0 18px;background:#d4f3fb;color:#092235;font-size:12px;font-weight:700}
 .camera-actions button:disabled{opacity:.4}
-.tool-guide{flex:none;margin:0 0 8px;padding:10px 11px;border:1px solid #242f38;border-radius:10px;background:#0b1116}
-.tool-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
-.tool-guide-head strong{font-size:11px;color:#e8f4fb}
-.tool-guide-head span{font-size:9px;color:#8da4b5}
-.tool-list{display:flex;gap:6px;overflow-x:auto;padding:1px 1px 3px;scrollbar-width:none}
-.tool-list::-webkit-scrollbar{display:none}
-.tool-chip{flex:none;border:1px solid #344653;background:#151f27;color:#dceaf2;border-radius:18px;padding:7px 10px;font:600 10px inherit}
-.tool-chip:active,.tool-chip.active{background:#d4f3fb;color:#092235;border-color:#d4f3fb}
-.tool-description{font-size:10px;line-height:1.45;color:#9fb2c0;margin:5px 1px 0}
+.conversation{position:relative}
+#messages.tool-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px;padding:4px 2px 14px}
+.tool-menu-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 5px}
+.tool-menu-head strong{font-size:13px;color:#eef7fb}
+.tool-menu-head span{font-size:10px;color:#91a7b5}
+.tool-tile{min-height:68px;text-align:left;border:1px solid #2a3b47;border-radius:13px;background:linear-gradient(145deg,#121d25,#0b1116);color:#eaf4f9;padding:11px 12px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.tool-tile strong{font-size:12px;font-weight:700}
+.tool-tile small{font-size:10px;line-height:1.35;color:#9db1bf}
+.tool-tile:active{border-color:#8cddf5;background:#152b38}
+.tool-menu-foot{grid-column:1/-1;display:flex;justify-content:flex-start;padding:3px 2px}
+ .tool-reference-card{border:1px solid #334955;border-radius:13px;background:#101a21;color:#d3e1e9;padding:14px;font-size:12px;line-height:1.55}
+.tool-menu-foot a,.tool-other-categories{color:#a8dced;text-decoration:none;font-size:11px;font-weight:650;border:1px solid #334955;border-radius:18px;padding:8px 12px}
+.app.tool-mode .composer{display:none}
+.level-overlay{position:absolute;inset:0;z-index:8;display:none;align-items:stretch;justify-content:center;background:#05090d;padding:8px 2px;overflow-y:auto}
+.level-overlay.open{display:flex}
+.level-panel{width:100%;max-width:440px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:4px 5px 10px}
+.tool-panel-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.tool-panel-nav button{border:1px solid #334955;border-radius:18px;background:#111d25;color:#cdebf5;padding:8px 12px;font-size:11px;font-weight:650}
+.level-title{font-size:15px;font-weight:750;color:#f0f8fc}
+.level-help{font-size:10px;line-height:1.45;color:#a9bdca;margin:0 auto 3px;max-width:340px}
+.level-gauge{height:clamp(118px,23vh,175px);flex:none;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid #334b5b;border-radius:14px;background:radial-gradient(ellipse,#122b3b,#050a0e 75%)}
+.level-crosshair{position:absolute;left:50%;top:12px;bottom:12px;width:2px;background:#91a8b7;transform:translateX(-50%);opacity:.75}
+.level-crosshair:after{content:"";position:absolute;left:-40px;right:-40px;top:50%;height:1px;background:#91a8b7}
+.level-bubble{position:absolute;width:48px;height:48px;border:2px solid #d9f1fb;border-radius:50%;background:#65d9f055;box-shadow:0 0 18px #55d7f055;transform:translate(0,0);transition:transform .08s linear}
+.level-bubble:after{content:"";position:absolute;inset:16px;border-radius:50%;background:#eafaff}
+.level-reading{font-size:23px;font-weight:800;letter-spacing:-.5px;color:#f0f8fc;font-variant-numeric:tabular-nums}
+.level-status{font-size:11px;font-weight:700;color:#f2c879}
+.level-status.good{color:#8fe3b2}
+.level-actions{display:flex;justify-content:center;gap:8px;margin-top:2px}
+.level-actions button{border:1px solid #405462;background:#17232b;color:#eef7fb;border-radius:20px;padding:9px 14px;font-size:10px;font-weight:700}
+.level-actions button.primary{background:#d4f3fb;color:#092235;border-color:#d4f3fb}
 .level-overlay{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(2,8,13,.88);padding:18px}
 .level-overlay.open{display:flex}
 .level-panel{width:min(100%,420px);text-align:center}
@@ -95,31 +117,27 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <div class="history-foot" id="historyFoot">History is saved on this device. Sign in to sync it across devices.</div></aside>
 <nav class="workspace-nav"><a class="back" href="./" aria-label="Back to Explore"><span aria-hidden="true">←</span><span>All categories</span></a></nav>
 <div class="category" id="categoryName">Camera Workspace</div>
-<section class="tool-guide" id="toolGuide" aria-label="Available tools">
- <div class="tool-guide-head"><strong id="toolGuideTitle">Tools in this workspace</strong><span>Choose a tool to begin</span></div>
- <div class="tool-list" id="toolList"></div>
- <div class="tool-description" id="toolDescription"></div>
-</section>
 <section class="camera-area" aria-label="Cam Era visual display">
 <div class="result-head"><span>CAM ERA DISPLAY</span><span id="resultState">Ready</span></div>
 <video id="live" autoplay playsinline muted></video>
 <div id="cameraEmpty"><strong>Your visual space</strong><span>Camera views, captured images and visual results will appear here.</span></div>
 <div id="resultContent" style="display:none"></div>
 <div id="liveState" style="display:none">CAMERA OFF</div>
+<div class="camera-actions"><button class="start" id="startCamera">Start camera</button><button id="capture" aria-label="Capture" disabled>●</button><button id="switchCamera" aria-label="Switch camera" disabled>↻</button></div>
+</section>
+<section class="conversation" aria-label="Conversation">
+<div id="messages" aria-live="polite"><div class="message assistant">Tell me what you want to see, understand or do. You can type or use your microphone.</div></div>
 <div class="level-overlay" id="levelOverlay" aria-live="polite">
  <div class="level-panel">
+  <div class="tool-panel-nav"><button type="button" id="levelBack">← Back to Plumb</button><a href="./" class="tool-other-categories">Other Categories</a></div>
   <div class="level-title" id="levelTitle">Digital Plumb</div>
-  <div class="level-help" id="levelHelp">Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble.</div>
+  <div class="level-help" id="levelHelp">Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the guide.</div>
   <div class="level-gauge"><div class="level-crosshair"></div><div class="level-bubble" id="levelBubble"></div></div>
   <div class="level-reading" id="levelReading">Waiting for sensor…</div>
   <div class="level-status" id="levelStatus">Allow motion access to begin.</div>
   <div class="level-actions"><button type="button" id="levelCalibrate">Set zero</button><button type="button" class="primary" id="levelClose">Close tool</button></div>
  </div>
 </div>
-<div class="camera-actions"><button class="start" id="startCamera">Start camera</button><button id="capture" aria-label="Capture" disabled>●</button><button id="switchCamera" aria-label="Switch camera" disabled>↻</button></div>
-</section>
-<section class="conversation" aria-label="Conversation">
-<div id="messages" aria-live="polite"><div class="message assistant">Tell me what you want to see, understand or do. You can type or use your microphone.</div></div>
 </section>
 <form class="composer" id="composer">
 <input id="fileUpload" type="file" accept="image/*,video/*" aria-label="Choose a photo or video">
@@ -661,10 +679,49 @@ const categoryTools={
  "my-creations":[["Open gallery","Browse saved photos and videos."],["Next / Previous","Move through saved items."],["Save current","Save the selected item on this device."],["Delete item","Remove the selected saved item."]]
 };
 function renderToolGuide(){
- const tools=categoryTools[key]||categoryTools["smart-camera"],list=$("toolList");list.replaceChildren();
- $("toolGuideTitle").textContent=category+" tools";
- tools.forEach(([name,description])=>{const b=document.createElement("button");b.type="button";b.className="tool-chip";b.textContent=name;b.addEventListener("click",()=>selectCategoryTool(name,description,b));list.appendChild(b)});
- $("toolDescription").textContent=tools.map(([name,description])=>name+": "+description).join("  •  ");
+ const tools=categoryTools[key]||categoryTools["smart-camera"],messages=$("messages");
+ messages.classList.add("tool-menu");$("composer").hidden=true;$("app")?.classList.add("tool-mode");
+ messages.replaceChildren();
+ const head=document.createElement("div");head.className="tool-menu-head";
+ const strong=document.createElement("strong");strong.textContent=category+" tools";
+ const hint=document.createElement("span");hint.textContent="Choose a tool";
+ head.append(strong,hint);messages.append(head);
+ tools.filter(([name])=>!(key==="count-measure"&&name==="Object Counter")).forEach(([name,description])=>{
+  const tile=document.createElement("button");tile.type="button";tile.className="tool-tile";
+  const title=document.createElement("strong");title.textContent=name;
+  const detail=document.createElement("small");detail.textContent=description;
+  tile.append(title,detail);tile.addEventListener("click",()=>selectCategoryTool(name,description,tile));messages.append(tile);
+ });
+ const foot=document.createElement("div");foot.className="tool-menu-foot";
+ const link=document.createElement("a");link.href="./";link.textContent="← Other Categories";foot.append(link);messages.append(foot);
+}
+function showPlumbMethods(){
+ closeLevelTool();$("app").classList.add("tool-mode");$("composer").hidden=true;
+ const m=$("messages");m.classList.add("tool-menu");m.replaceChildren();
+ const head=document.createElement("div");head.className="tool-menu-head";
+ const title=document.createElement("strong");title.textContent="Plumb methods";
+ const hint=document.createElement("span");hint.textContent="Choose your guide";head.append(title,hint);m.append(head);
+ const methods=[
+  ["Bubble-style guide","A moving digital bubble, inspired by the familiar liquid vial. Uses the phone sensor; no liquid vial is inside the phone.","bubble"],
+  ["Digital plumb","Live angle and alignment reading for professional checking. Hold the phone flush against the edge.","digital"],
+  ["Plumb-bob method","A gravity-based reference used with a real hanging plumb bob. This screen explains the method; it cannot create a physical bob.","bob"],
+  ["Laser plumb reference","A professional laser reference for transferring a true vertical line. Requires a separate laser tool; the phone cannot project a laser.","laser"]
+ ];
+ methods.forEach(([name,desc,kind])=>{const b=document.createElement("button");b.type="button";b.className="tool-tile";const t=document.createElement("strong");t.textContent=name;const d=document.createElement("small");d.textContent=desc;b.append(t,d);b.addEventListener("click",()=>{if(kind==="laser"||kind==="bob"){showPlumbReference(kind,name,desc);return}openLevelTool("plumb",kind)});m.append(b)});
+ const foot=document.createElement("div");foot.className="tool-menu-foot";const back=document.createElement("button");back.type="button";back.className="tool-other-categories";back.textContent="← Back to Measurement";back.addEventListener("click",showMeasurementTools);foot.append(back);m.append(foot);
+}
+function showMeasurementTools(){closeLevelTool();renderToolGuide()}
+function showPlumbReference(kind,name,description){
+ const m=$("messages");m.classList.remove("tool-menu");m.replaceChildren();$("app").classList.add("tool-mode");$("composer").hidden=true;
+ const nav=document.createElement("div");nav.className="tool-panel-nav";
+ const back=document.createElement("button");back.type="button";back.textContent="← Back to Plumb";back.addEventListener("click",showPlumbMethods);
+ const other=document.createElement("a");other.href="./";other.className="tool-other-categories";other.textContent="Other Categories";nav.append(back,other);m.append(nav);
+ const h=document.createElement("div");h.className="level-title";h.textContent=name;m.append(h);
+ const p=document.createElement("div");p.className="level-help";p.textContent=description;m.append(p);
+ const note=document.createElement("div");note.className="tool-reference-card";
+ note.textContent=kind==="bob"?"Professional use: suspend the plumb bob from a fixed point and allow the weight to settle freely. Compare the string with the edge or mark a true vertical line. Keep it clear of wind and contact.":"Professional use: set the laser vertically on a stable surface, allow it to self-level, then compare the projected vertical line with the edge or reference marks. Check the tool calibration before relying on it.";
+ m.append(note);
+ const back2=document.createElement("button");back2.type="button";back2.className="tool-other-categories";back2.textContent="Return to Plumb methods";back2.addEventListener("click",showPlumbMethods);m.append(back2);
 }
 let materialCalcArea=null,levelMode=null,levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false;
 function closeLevelTool(){
@@ -689,9 +746,11 @@ function handleLevelOrientation(event){
  $("levelStatus").classList.toggle("good",good);
  const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
-async function openLevelTool(mode){
- levelMode=mode;$("levelCalibrate").hidden=mode!=="angle";$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":mode==="angle"?"Angle Finder":"Digital Spirit Level";
- $("levelHelp").textContent=mode==="plumb"?"Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble. The phone checks its own alignment, so it must sit flush against the wood.":mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
+async function openLevelTool(mode,variant="digital"){
+ levelMode=mode;$("app").classList.add("tool-mode");$("composer").hidden=true;
+ $("levelCalibrate").hidden=mode!=="angle";
+ $("levelTitle").textContent=mode==="plumb"?(variant==="bubble"?"Bubble-style Plumb Guide":"Digital Plumb"):mode==="angle"?"Angle Finder":"Digital Spirit Level";
+ $("levelHelp").textContent=mode==="plumb"?(variant==="bubble"?"The familiar vial-style bubble is represented digitally. Hold the phone flush against the vertical edge. The phone sensor moves the guide; this is not a physical liquid vial.":"Hold the phone firmly against the straight edge of the wood. The phone measures its own orientation, so it must sit flush against the edge."):mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
  $("levelOverlay").classList.add("open");$("levelReading").textContent="Waiting for sensor…";$("levelStatus").textContent="Requesting motion sensor access…";
  try{
   if(typeof DeviceOrientationEvent==="undefined"){throw new Error("This browser does not expose a device-orientation sensor.")}
@@ -706,8 +765,8 @@ async function openLevelTool(mode){
 }
 function selectCategoryTool(name,description,button){
  document.querySelectorAll(".tool-chip").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
- $("toolDescription").textContent=name+": "+description;
- if(name==="Plumb"){openLevelTool("plumb");return}
+ 
+ if(name==="Plumb"){showPlumbMethods();return}
  if(name==="Spirit Level"){openLevelTool("level");return}
  if(name==="Angle Finder"){openLevelTool("angle");return}
  if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
@@ -910,7 +969,8 @@ $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fil
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
 
 renderToolGuide();
-$("levelClose").addEventListener("click",closeLevelTool);
+$("levelClose").addEventListener("click",()=>{closeLevelTool();showPlumbMethods()});
+$("levelBack").addEventListener("click",showPlumbMethods);
 $("levelCalibrate").addEventListener("click",()=>{
  if(levelLastBeta===null||levelLastGamma===null){$("levelStatus").textContent="Waiting for a motion reading before setting zero.";return}
  levelOffsetBeta=levelLastBeta;levelOffsetGamma=levelLastGamma;
