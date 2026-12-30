@@ -151,9 +151,8 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1"></script>
 <script>
 (()=>{
-const navigationEntry=performance.getEntriesByType?.("navigation")?.[0];
-if(navigationEntry?.type==="reload"){location.replace("./");return;}
 const params=new URLSearchParams(location.search);
+if(params.get("from")!=="explore"){location.replace("./");return;}
 const names={"smart-camera":"Smart Camera","read-scan":"Read & Scan","photo-studio":"Photo Studio","event-studio":"Event Studio","count-measure":"Count & Measure","appearance-studio":"Appearance Studio","watch-remember":"Watch & Remember","my-creations":"My Creations"};
 const key=(params.get("category")||"smart-camera").toLowerCase();
 const category=names[key]||"Camera Workspace";
@@ -968,7 +967,6 @@ return "I can help with that here too. Tell me a little more about what you want
 $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
 
-renderToolGuide();
 $("levelClose").addEventListener("click",()=>{closeLevelTool();showPlumbMethods()});
 $("levelBack").addEventListener("click",showPlumbMethods);
 $("levelCalibrate").addEventListener("click",()=>{
@@ -1260,7 +1258,7 @@ $("accountSignOut").addEventListener("click",handleWorkspaceSignOut);
 $("historyClose").addEventListener("click",closeHistory);
 $("historyScrim").addEventListener("click",closeHistory);
 $("newChatButton").addEventListener("click",()=>{closeHistory();startNewChat()});
-initializeChatHistory().then(()=>{if(params.get("history")==="open")openHistory();if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}});
+initializeChatHistory().then(()=>{if(params.get("history")==="open")openHistory();if(key==="my-creations"){showCreation(0).then(()=>{if(creationItems.length)message("assistant","Your saved photos and videos are shown here. Swipe left or right to move between them, or use the conversation to ask me to work on the item currently displayed.");else message("assistant","Your saved creations will appear in the visual display on this screen. Save any photo or video by saying “save this”.")})}else{renderToolGuide()}});
 window.addEventListener("pagehide",()=>{if(window.speechSynthesis)window.speechSynthesis.cancel();voiceModeActive=false;clearTimeout(voiceCaptureTimer);voiceCaptureStream?.getTracks().forEach(track=>track.stop());stopVoiceMonitor();voicePcmChunks=[];watchActive=false;if(watchTimer)clearInterval(watchTimer);stop();if(recognition)recognition.stop()});
 })();
 </script>
