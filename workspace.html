@@ -648,12 +648,12 @@ if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibratio
 }
 
 const categoryTools={
- "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Video","Record a video clip up to the current app limit."],["Object check","Count supported everyday objects in a captured image."],["Switch camera","Switch between the front and rear camera."]],
+ "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Object check","Count supported everyday objects in a captured image."],["Switch camera","Switch between the front and rear camera."]],
  "read-scan":[["Read text","Extract visible printed English text from a photo."],["Document scan","Straighten and prepare a document image for saving."]],
  "photo-studio":[["Rotate photo","Rotate a captured photo left or right."],["Light & contrast","Adjust brightness, contrast and grayscale."],["Compress","Resize and reduce image file size."]],
  "event-studio":[["Record event","Record and keep a video clip."],["Mark moment","Save a timestamped moment while recording."],["Review clip","Play a recorded video."],["Save recording","Keep a recording in My Creations."]],
  "count-measure":[["Tape Measure","Mark two points on a photo, set a known-size reference, then estimate dimensions in the same plane."],["Plumb","Hold the phone against a straight vertical edge; the live bubble shows when it is upright."],["Spirit Level","Place the phone flat on a surface; the live bubble shows when it is horizontal."],["Angle Finder","Read the phone tilt angle relative to gravity."],["Area Calculator","Calculate floor or wall area from length × width entered in the conversation."],["Material Calculator","Work out tile quantities from a measured area and tile size."],["Object Counter","Count objects supported by the on-device detector."]],
- "appearance-studio":[["Portrait tone","Apply basic warm, cool or monochrome colour adjustments."],["Compare photo","Compare the original with a basic adjusted copy."],["Crop portrait","Crop and rotate a portrait photo."]],
+ "appearance-studio":[["Portrait tone","Apply basic warm, cool or monochrome colour adjustments."],["Compare photo","Compare the original with a basic adjusted copy."],],
  "watch-remember":[["Watch movement","Compare camera frames locally to notice movement."],["Motion snapshot","Save a still image when movement is detected."],["Review snapshots","View saved motion snapshots."]],
  "my-creations":[["Open gallery","Browse saved photos and videos."],["Next / Previous","Move through saved items."],["Save current","Save the selected item on this device."],["Delete item","Remove the selected saved item."]]
 };
@@ -677,8 +677,8 @@ function handleLevelOrientation(event){
  }else if(levelMode==="level"){
   first=Math.abs(event.beta);second=Math.abs(event.gamma);
  }else{
-  first=Math.abs(event.beta);second=Math.abs(event.gamma);
-  $("levelStatus").textContent="Tilt: "+event.beta.toFixed(1)+"° pitch · "+event.gamma.toFixed(1)+"° roll";
+  first=Math.abs(event.beta-levelOffsetBeta);second=Math.abs(event.gamma-levelOffsetGamma);
+  $("levelStatus").textContent="Tilt: "+(event.beta-levelOffsetBeta).toFixed(1)+"° pitch · "+(event.gamma-levelOffsetGamma).toFixed(1)+"° roll";
  }
  const error=Math.sqrt(first*first+second*second),good=error<=1.5;
  $("levelReading").textContent=error.toFixed(1)+"°";
@@ -687,7 +687,7 @@ function handleLevelOrientation(event){
  const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
 async function openLevelTool(mode){
- levelMode=mode;$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":mode==="angle"?"Angle Finder":"Digital Spirit Level";
+ levelMode=mode;$("levelCalibrate").hidden=mode!=="angle";$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":mode==="angle"?"Angle Finder":"Digital Spirit Level";
  $("levelHelp").textContent=mode==="plumb"?"Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble. The phone checks its own alignment, so it must sit flush against the wood.":mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
  $("levelOverlay").classList.add("open");$("levelReading").textContent="Waiting for sensor…";$("levelStatus").textContent="Requesting motion sensor access…";
  try{
@@ -710,8 +710,10 @@ function selectCategoryTool(name,description,button){
  if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
  if(name==="Material Calculator"){materialCalcArea="awaiting-area";message("assistant","Tile Calculator is ready. First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. I will calculate the tile count with 10% allowance.");return}
  if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
- if(name==="Object Counter"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object Counter selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
+ if(name==="Object Counter"||name==="Object check"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object check selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
  if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
+ if(name==="Capture"){if(stream)capture();else start().then(ok=>{if(ok)capture()});return}
+ if(name==="Switch camera"){switchCamera();return}
  if(name==="Record event"){startEventRecording();return}
  if(name==="Watch movement"){startWatching();return}
  if(name==="Save current"){saveCurrentCreation();return}
