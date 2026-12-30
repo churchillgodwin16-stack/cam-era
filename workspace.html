@@ -32,6 +32,32 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .camera-actions button{border:0;color:#f4fbff;background:#142b3cdd;border-radius:50%;width:42px;height:42px;font-size:17px}
 .camera-actions .start{width:auto;height:38px;border-radius:22px;padding:0 18px;background:#d4f3fb;color:#092235;font-size:12px;font-weight:700}
 .camera-actions button:disabled{opacity:.4}
+.tool-guide{flex:none;margin:0 0 8px;padding:10px 11px;border:1px solid #242f38;border-radius:10px;background:#0b1116}
+.tool-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.tool-guide-head strong{font-size:11px;color:#e8f4fb}
+.tool-guide-head span{font-size:9px;color:#8da4b5}
+.tool-list{display:flex;gap:6px;overflow-x:auto;padding:1px 1px 3px;scrollbar-width:none}
+.tool-list::-webkit-scrollbar{display:none}
+.tool-chip{flex:none;border:1px solid #344653;background:#151f27;color:#dceaf2;border-radius:18px;padding:7px 10px;font:600 10px inherit}
+.tool-chip:active,.tool-chip.active{background:#d4f3fb;color:#092235;border-color:#d4f3fb}
+.tool-description{font-size:10px;line-height:1.45;color:#9fb2c0;margin:5px 1px 0}
+.level-overlay{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(2,8,13,.88);padding:18px}
+.level-overlay.open{display:flex}
+.level-panel{width:min(100%,420px);text-align:center}
+.level-title{font-size:15px;font-weight:750;color:#f0f8fc}
+.level-help{font-size:10px;line-height:1.5;color:#a9bdca;margin:7px auto 14px;max-width:300px}
+.level-gauge{height:190px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid #334b5b;border-radius:14px;background:radial-gradient(ellipse,#122b3b,#050a0e 75%)}
+.level-crosshair{position:absolute;left:50%;top:12px;bottom:12px;width:2px;background:#91a8b7;transform:translateX(-50%);opacity:.75}
+.level-crosshair:after{content:"";position:absolute;left:-40px;right:-40px;top:50%;height:1px;background:#91a8b7}
+.level-bubble{position:absolute;width:48px;height:48px;border:2px solid #d9f1fb;border-radius:50%;background:#65d9f055;box-shadow:0 0 18px #55d7f055;transform:translate(0,0);transition:transform .08s linear}
+.level-bubble:after{content:"";position:absolute;inset:16px;border-radius:50%;background:#eafaff}
+.level-reading{font-size:23px;font-weight:800;letter-spacing:-.5px;margin:12px 0 3px;color:#f0f8fc;font-variant-numeric:tabular-nums}
+.level-status{font-size:11px;font-weight:700;color:#f2c879}
+.level-status.good{color:#8fe3b2}
+.level-actions{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.level-actions button{border:1px solid #405462;background:#17232b;color:#eef7fb;border-radius:20px;padding:9px 14px;font-size:10px;font-weight:700}
+.level-actions button.primary{background:#d4f3fb;color:#092235;border-color:#d4f3fb}
+
 #liveState{position:absolute;top:12px;left:13px;font-size:10px;color:#d4eaf4;letter-spacing:.4px}
 .result-area{display:none}
 .result-head{position:absolute;top:10px;left:13px;right:13px;z-index:2;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#9bb4c5;pointer-events:none}
@@ -69,12 +95,27 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 <div class="history-foot" id="historyFoot">History is saved on this device. Sign in to sync it across devices.</div></aside>
 <nav class="workspace-nav"><a class="back" href="./" aria-label="Back to Explore"><span aria-hidden="true">←</span><span>All categories</span></a></nav>
 <div class="category" id="categoryName">Camera Workspace</div>
+<section class="tool-guide" id="toolGuide" aria-label="Available tools">
+ <div class="tool-guide-head"><strong id="toolGuideTitle">Tools in this workspace</strong><span>Choose a tool to begin</span></div>
+ <div class="tool-list" id="toolList"></div>
+ <div class="tool-description" id="toolDescription"></div>
+</section>
 <section class="camera-area" aria-label="Cam Era visual display">
 <div class="result-head"><span>CAM ERA DISPLAY</span><span id="resultState">Ready</span></div>
 <video id="live" autoplay playsinline muted></video>
 <div id="cameraEmpty"><strong>Your visual space</strong><span>Camera views, captured images and visual results will appear here.</span></div>
 <div id="resultContent" style="display:none"></div>
 <div id="liveState" style="display:none">CAMERA OFF</div>
+<div class="level-overlay" id="levelOverlay" aria-live="polite">
+ <div class="level-panel">
+  <div class="level-title" id="levelTitle">Digital Plumb</div>
+  <div class="level-help" id="levelHelp">Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble.</div>
+  <div class="level-gauge"><div class="level-crosshair"></div><div class="level-bubble" id="levelBubble"></div></div>
+  <div class="level-reading" id="levelReading">Waiting for sensor…</div>
+  <div class="level-status" id="levelStatus">Allow motion access to begin.</div>
+  <div class="level-actions"><button type="button" id="levelCalibrate">Set zero</button><button type="button" class="primary" id="levelClose">Close tool</button></div>
+ </div>
+</div>
 <div class="camera-actions"><button class="start" id="startCamera">Start camera</button><button id="capture" aria-label="Capture" disabled>●</button><button id="switchCamera" aria-label="Switch camera" disabled>↻</button></div>
 </section>
 <section class="conversation" aria-label="Conversation">
@@ -605,6 +646,74 @@ if(isVideo&&key==="event-studio")state("Video ready · ask me to review or save 
 if(isVideo&&key==="my-creations")state("Video ready · ask me to save or review it");
 if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibration=null}
 }
+
+const categoryTools={
+ "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Video","Record a video clip up to the current app limit."],["Object check","Count supported everyday objects in a captured image."],["Image quality","Check brightness and blur using local image processing."]],
+ "read-scan":[["Read text","Extract visible printed English text from a photo."],["QR scan","Scan a QR code from the camera or a photo when the scanner is available."],["Barcode scan","Read supported product barcodes when the scanner is available."],["Document scan","Straighten and prepare a document image for saving."]],
+ "photo-studio":[["Crop & rotate","Crop, rotate and straighten a photo."],["Light & contrast","Adjust brightness, contrast and grayscale."],["Colour check","Inspect dominant colours and colour values."],["Compress","Resize and reduce image file size."]],
+ "event-studio":[["Record event","Record and keep a video clip."],["Mark moment","Save a timestamped moment while recording."],["Review clip","Play a recorded video."],["Save recording","Keep a recording in My Creations."]],
+ "count-measure":[["Tape Measure","Measure between marked points after setting a known-size reference."],["Plumb","Use the phone's motion sensors to check a vertical alignment."],["Spirit Level","Check whether a surface is horizontal using the phone's motion sensors."],["Angle Finder","Read phone tilt angles; align the phone with the surface being checked."],["Area Calculator","Calculate floor or wall area from measured dimensions."],["Material Calculator","Estimate paint, tile, POP, wallpaper or flooring quantities from entered dimensions."],["Object Counter","Count objects supported by the on-device detector."]],
+ "appearance-studio":[["Portrait tone","Apply basic warm, cool or monochrome colour adjustments."],["Compare photo","Compare the original with a basic adjusted copy."],["Crop portrait","Crop and rotate a portrait photo."]],
+ "watch-remember":[["Watch movement","Compare camera frames locally to notice movement."],["Motion snapshot","Save a still image when movement is detected."],["Review snapshots","View saved motion snapshots."]],
+ "my-creations":[["Open gallery","Browse saved photos and videos."],["Next / Previous","Move through saved items."],["Save current","Save the selected item on this device."],["Delete item","Remove the selected saved item."]]
+};
+function renderToolGuide(){
+ const tools=categoryTools[key]||categoryTools["smart-camera"],list=$("toolList");list.replaceChildren();
+ $("toolGuideTitle").textContent=category+" tools";
+ tools.forEach(([name,description])=>{const b=document.createElement("button");b.type="button";b.className="tool-chip";b.textContent=name;b.addEventListener("click",()=>selectCategoryTool(name,description,b));list.appendChild(b)});
+ $("toolDescription").textContent=tools.map(([name,description])=>name+": "+description).join("  •  ");
+}
+let levelMode=null,levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false;
+function closeLevelTool(){
+ $("levelOverlay").classList.remove("open");levelMode=null;window.removeEventListener("deviceorientation",handleLevelOrientation);
+ levelSensorActive=false;
+}
+function handleLevelOrientation(event){
+ if(!Number.isFinite(event.beta)||!Number.isFinite(event.gamma)){$("levelStatus").textContent="No usable motion reading. Check device sensor support.";return}
+ levelLastBeta=event.beta;levelLastGamma=event.gamma;
+ let first,second;
+ if(levelMode==="plumb"){
+  const beta=Math.abs(event.beta-levelOffsetBeta),gamma=Math.abs(event.gamma-levelOffsetGamma);
+  first=Math.min(beta,Math.abs(180-beta));second=gamma;
+ }else{
+  first=Math.abs(event.beta-levelOffsetBeta);second=Math.abs(event.gamma-levelOffsetGamma);
+ }
+ const error=Math.sqrt(first*first+second*second),good=error<=1.5;
+ $("levelReading").textContent=error.toFixed(1)+"°";
+ $("levelStatus").textContent=good?"Aligned — within 1.5°":"Adjust the phone until the guide is centred";
+ $("levelStatus").classList.toggle("good",good);
+ const bubble=$("levelBubble");bubble.style.transform="translate("+Math.max(-55,Math.min(55,(event.gamma-levelOffsetGamma)*2.2))+"px,"+Math.max(-55,Math.min(55,(event.beta-levelOffsetBeta)*2.2))+"px)";
+}
+async function openLevelTool(mode){
+ levelMode=mode;$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":"Digital Spirit Level";
+ $("levelHelp").textContent=mode==="plumb"?"Hold the phone firmly against the straight edge of the wood. Keep the phone upright and watch the bubble. The phone checks its own alignment, so it must sit flush against the wood.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
+ $("levelOverlay").classList.add("open");$("levelReading").textContent="Waiting for sensor…";$("levelStatus").textContent="Requesting motion sensor access…";
+ try{
+  if(typeof DeviceOrientationEvent==="undefined"){throw new Error("This browser does not expose a device-orientation sensor.")}
+  if(typeof DeviceOrientationEvent.requestPermission==="function"){
+   const permission=await DeviceOrientationEvent.requestPermission();
+   if(permission!=="granted")throw new Error("Motion sensor permission was not granted.");
+  }
+  window.addEventListener("deviceorientation",handleLevelOrientation);
+  levelSensorActive=true;
+  $("levelStatus").textContent="Sensor active. Hold the phone against the edge.";
+ }catch(error){$("levelStatus").textContent=error.message||"Motion sensor is unavailable in this browser."; $("levelStatus").classList.remove("good")}
+}
+function selectCategoryTool(name,description,button){
+ document.querySelectorAll(".tool-chip").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
+ $("toolDescription").textContent=name+": "+description;
+ if(name==="Plumb"){openLevelTool("plumb");return}
+ if(name==="Spirit Level"){openLevelTool("level");return}
+ if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
+ if(name==="Object Counter"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object Counter selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
+ if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
+ if(name==="Record event"){startRecording();return}
+ if(name==="Watch movement"){startWatching();return}
+ if(name==="Save current"){saveCurrentCreation();return}
+ if(name==="Open gallery"){showCreation(creationIndex<0?0:creationIndex);return}
+ if(name==="Next / Previous"){showCreation(creationIndex<0?0:creationIndex+1);return}
+ message("assistant",name+" selected. "+description);
+}
 function run(text){
 const t=text.toLowerCase().trim();
 if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustration|artwork)[.!? ]*$/.test(t))return "I can help create a basic event poster in Event Studio, including a title and your event details. A general text-to-image generator is not connected yet, so I cannot honestly create an arbitrary new picture from that sentence alone. Are you trying to make an event poster, or another kind of picture?";
@@ -753,6 +862,14 @@ return "I can help with that here too. Tell me a little more about what you want
 }
 $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
+
+renderToolGuide();
+$("levelClose").addEventListener("click",closeLevelTool);
+$("levelCalibrate").addEventListener("click",()=>{
+ if(levelLastBeta===null||levelLastGamma===null){$("levelStatus").textContent="Waiting for a motion reading before setting zero.";return}
+ levelOffsetBeta=levelLastBeta;levelOffsetGamma=levelLastGamma;
+ $("levelStatus").textContent="Zero reference set. Keep the phone against the surface."; 
+});
 const visualArea=document.querySelector(".camera-area");
 visualArea.addEventListener("pointerdown",event=>{if(key!=="my-creations"||creationIndex<0||event.target.closest("button"))return;creationSwipeStart={x:event.clientX,y:event.clientY}});
 visualArea.addEventListener("pointerup",event=>{if(!creationSwipeStart)return;const dx=event.clientX-creationSwipeStart.x,dy=event.clientY-creationSwipeStart.y;creationSwipeStart=null;if(Math.abs(dx)>72&&Math.abs(dx)>Math.abs(dy)*1.25)showCreation(creationIndex+(dx<0?1:-1))});
