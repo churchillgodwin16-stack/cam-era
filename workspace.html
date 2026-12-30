@@ -43,6 +43,28 @@ header{height:52px;flex:none;display:flex;align-items:center;justify-content:spa
 .tool-tile:active{border-color:#8cddf5;background:#152b38}
 .tool-menu-foot{grid-column:1/-1;display:flex;justify-content:flex-start;padding:3px 2px}
  .tool-reference-card{border:1px solid #334955;border-radius:13px;background:#101a21;color:#d3e1e9;padding:14px;font-size:12px;line-height:1.55}
+.tool-task-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:3px 2px 8px}
+.tool-task-nav button,.tool-task-nav a{border:1px solid #334955;border-radius:18px;background:#111d25;color:#cdebf5;padding:8px 12px;font-size:11px;font-weight:650;text-decoration:none}
+.measurement-panel{display:flex;flex-direction:column;gap:10px;padding:2px 2px 16px}
+.measurement-panel h3{font-size:14px;color:#eef7fb;margin:0}
+.measurement-panel p{font-size:11px;line-height:1.5;color:#a9bdca;margin:0}
+.measurement-panel .measurement-status{border:1px solid #304653;border-radius:11px;background:#0d171e;padding:10px;color:#cfe0e9;font-size:11px;line-height:1.5}
+.measurement-panel .measurement-actions{display:flex;flex-wrap:wrap;gap:8px}
+.measurement-panel button{border:1px solid #405462;background:#17232b;color:#eef7fb;border-radius:20px;padding:9px 13px;font-size:11px;font-weight:700}
+.measurement-panel button.primary{background:#d4f3fb;color:#092235;border-color:#d4f3fb}
+.measurement-panel input,.measurement-panel select{min-width:0;border:1px solid #405462;border-radius:10px;background:#101a21;color:#eef7fb;padding:10px;font-size:13px}
+.measurement-panel .measure-row{display:flex;gap:8px;align-items:center}
+.measurement-panel .measure-row input{flex:1;width:70px}
+#messages.tool-task{display:flex;flex-direction:column;gap:9px}
+.level-gauge.guide-bob .level-crosshair:after{display:none}
+.level-gauge.guide-bob .level-bubble{width:20px;height:20px;border:2px solid #e8f5fb;background:#d5e7ef;box-shadow:0 0 12px #8bcde055}
+.level-gauge.guide-bob .level-bubble:after{inset:3px;background:#8da6b5}
+.level-gauge.guide-bob .level-bubble:before{content:"";position:absolute;left:50%;bottom:14px;width:2px;height:118px;background:#d7e9f2;transform:translateX(-50%);transform-origin:50% 100%}
+.level-gauge.guide-laser{background:radial-gradient(ellipse,#261015,#05090d 75%)}
+.level-gauge.guide-laser .level-crosshair{background:#ff4a55;box-shadow:0 0 12px #ff263f,0 0 24px #ff263f;opacity:.95}
+.level-gauge.guide-laser .level-crosshair:after{left:-48px;right:-48px;background:#ff4a55;box-shadow:0 0 10px #ff263f}
+.level-gauge.guide-laser .level-bubble{width:12px;height:12px;border:2px solid #fff;background:#ff5963;box-shadow:0 0 10px #ff263f}
+.level-gauge.guide-laser .level-bubble:after{display:none}
 .tool-menu-foot a,.tool-other-categories{color:#a8dced;text-decoration:none;font-size:11px;font-weight:650;border:1px solid #334955;border-radius:18px;padding:8px 12px}
 .app.tool-mode .composer{display:none}
 .level-overlay{position:absolute;inset:0;z-index:8;display:none;align-items:stretch;justify-content:center;background:#05090d;padding:8px 2px;overflow-y:auto}
@@ -293,10 +315,10 @@ if(calibrationPoints.length>=2)calibrationPoints=[];
 const rect=node.getBoundingClientRect(),px=(event.clientX-rect.left)*node.naturalWidth/rect.width,py=(event.clientY-rect.top)*node.naturalHeight/rect.height;
 calibrationPoints.push({x:px,y:py});
 if(calibration&&measurementMode){
- if(calibrationPoints.length===1){message("assistant","First measurement point marked. Tap the second point.");}
- else{const p=calibrationPoints;const distance=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y)/calibration.pxPerUnit;measurementMode=false;calibrationPoints=[];node.style.cursor="default";message("assistant","Estimated distance: "+distance.toFixed(2)+" "+calibration.unit+". This is a photo-plane estimate; keep the reference and measured points on the same plane.");}
-}else if(calibrationPoints.length===1){message("assistant","First reference point marked. Tap the other end of the known-size reference.");}
-else{const p=calibrationPoints;calibrationPixels=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y);calibration=null;measurementMode=false;node.style.cursor="default";message("assistant","Reference points marked. Now tell me its real length, for example: “reference is 10 cm”.");}
+ if(calibrationPoints.length===1){message("assistant","First measurement point marked. Tap the second point.");updateTapeMeasureStatus("First measurement point marked. Tap the second end of the distance.");}
+ else{const p=calibrationPoints;const distance=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y)/calibration.pxPerUnit;measurementMode=false;calibrationPoints=[];node.style.cursor="default";message("assistant","Estimated distance: "+distance.toFixed(2)+" "+calibration.unit+". This is a photo-plane estimate; keep the reference and measured points on the same plane.");updateTapeMeasureStatus("Estimated distance: "+distance.toFixed(2)+" "+calibration.unit+". Capture a new photo to measure another distance.");}
+}else if(calibrationPoints.length===1){message("assistant","First reference point marked. Tap the other end of the known-size reference.");updateTapeMeasureStatus("First reference point marked. Tap the other end of the known-size reference.");}
+else{const p=calibrationPoints;calibrationPixels=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y);calibration=null;measurementMode=false;node.style.cursor="default";message("assistant","Reference points marked. Enter the reference's real length below, then choose Set reference.");updateTapeMeasureStatus("Reference points marked. Enter the real length below and tap Set reference.");}
 });
 if(key==="count-measure"||measurementMode)node.style.cursor="crosshair";
 }
@@ -706,23 +728,12 @@ function showPlumbMethods(){
   ["Plumb-bob method","A gravity-based reference used with a real hanging plumb bob. This screen explains the method; it cannot create a physical bob.","bob"],
   ["Laser plumb reference","A professional laser reference for transferring a true vertical line. Requires a separate laser tool; the phone cannot project a laser.","laser"]
  ];
- methods.forEach(([name,desc,kind])=>{const b=document.createElement("button");b.type="button";b.className="tool-tile";const t=document.createElement("strong");t.textContent=name;const d=document.createElement("small");d.textContent=desc;b.append(t,d);b.addEventListener("click",()=>{if(kind==="laser"||kind==="bob"){showPlumbReference(kind,name,desc);return}openLevelTool("plumb",kind)});m.append(b)});
+ methods.forEach(([name,desc,kind])=>{const b=document.createElement("button");b.type="button";b.className="tool-tile";const t=document.createElement("strong");t.textContent=name;const d=document.createElement("small");d.textContent=desc;b.append(t,d);b.addEventListener("click",()=>openLevelTool("plumb",kind));m.append(b)});
  const foot=document.createElement("div");foot.className="tool-menu-foot";const back=document.createElement("button");back.type="button";back.className="tool-other-categories";back.textContent="← Back to Measurement";back.addEventListener("click",showMeasurementTools);foot.append(back);m.append(foot);
 }
 function showMeasurementTools(){closeLevelTool();renderToolGuide()}
-function showPlumbReference(kind,name,description){
- const m=$("messages");m.classList.remove("tool-menu");m.replaceChildren();document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
- const nav=document.createElement("div");nav.className="tool-panel-nav";
- const back=document.createElement("button");back.type="button";back.textContent="← Back to Plumb";back.addEventListener("click",showPlumbMethods);
- const other=document.createElement("a");other.href="./";other.className="tool-other-categories";other.textContent="Other Categories";nav.append(back,other);m.append(nav);
- const h=document.createElement("div");h.className="level-title";h.textContent=name;m.append(h);
- const p=document.createElement("div");p.className="level-help";p.textContent=description;m.append(p);
- const note=document.createElement("div");note.className="tool-reference-card";
- note.textContent=kind==="bob"?"Professional use: suspend the plumb bob from a fixed point and allow the weight to settle freely. Compare the string with the edge or mark a true vertical line. Keep it clear of wind and contact.":"Professional use: set the laser vertically on a stable surface, allow it to self-level, then compare the projected vertical line with the edge or reference marks. Check the tool calibration before relying on it.";
- m.append(note);
- const back2=document.createElement("button");back2.type="button";back2.className="tool-other-categories";back2.textContent="Return to Plumb methods";back2.addEventListener("click",showPlumbMethods);m.append(back2);
-}
-let materialCalcArea=null,levelMode=null,levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false;
+function showPlumbReference(kind,name,description){openLevelTool("plumb",kind)}
+let materialCalcArea=null,levelMode=null,levelVariant="digital",levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false,activeMeasurementTool=null;
 function closeLevelTool(){
  $("levelOverlay").classList.remove("open");levelMode=null;window.removeEventListener("deviceorientation",handleLevelOrientation);
  levelSensorActive=false;
@@ -746,10 +757,13 @@ function handleLevelOrientation(event){
  const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
 async function openLevelTool(mode,variant="digital"){
- levelMode=mode;document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
+ levelMode=mode;levelVariant=variant;activeMeasurementTool=mode==="plumb"?"Plumb":mode==="angle"?"Angle Finder":"Spirit Level";
+ document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
  $("levelCalibrate").hidden=mode!=="angle";
- $("levelTitle").textContent=mode==="plumb"?(variant==="bubble"?"Bubble-style Plumb Guide":"Digital Plumb"):mode==="angle"?"Angle Finder":"Digital Spirit Level";
- $("levelHelp").textContent=mode==="plumb"?(variant==="bubble"?"The familiar vial-style bubble is represented digitally. Hold the phone flush against the vertical edge. The phone sensor moves the guide; this is not a physical liquid vial.":"Hold the phone firmly against the straight edge of the wood. The phone measures its own orientation, so it must sit flush against the edge."):mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
+ const gauge=document.querySelector(".level-gauge");gauge.classList.remove("guide-bob","guide-laser");if(mode==="plumb"&&variant==="bob")gauge.classList.add("guide-bob");if(mode==="plumb"&&variant==="laser")gauge.classList.add("guide-laser");
+ $("levelBack").textContent=mode==="plumb"?"← Back to Plumb methods":"← Back to Measurement";
+ $("levelTitle").textContent=mode==="plumb"?({bubble:"Bubble-style Plumb Guide",digital:"Digital Plumb",bob:"Digital Plumb Bob Guide",laser:"Laser-style Plumb Alignment"}[variant]||"Digital Plumb"):mode==="angle"?"Angle Finder":"Digital Spirit Level";
+ $("levelHelp").textContent=mode==="plumb"?(variant==="bubble"?"Digital vial-style bubble: hold the phone flush against the vertical edge. The phone sensor moves the bubble; there is no liquid vial inside the phone.":variant==="bob"?"Digital plumb-bob guide: hold the phone beside the edge. The hanging line and weight respond to the phone's orientation sensor to help you compare vertical alignment. This is a screen simulation, not a physical hanging weight.":variant==="laser"?"Laser-style on-screen reference: hold the phone beside the edge and use the bright vertical guide as a visual reference. Your phone does not project a real laser.":"Hold the phone firmly against the straight edge of the wood. The phone measures its own orientation, so it must sit flush against the edge."):mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
  $("levelOverlay").classList.add("open");$("levelReading").textContent="Waiting for sensor…";$("levelStatus").textContent="Requesting motion sensor access…";
  try{
   if(typeof DeviceOrientationEvent==="undefined"){throw new Error("This browser does not expose a device-orientation sensor.")}
@@ -762,15 +776,45 @@ async function openLevelTool(mode,variant="digital"){
   $("levelStatus").textContent="Sensor active. Hold the phone against the edge.";
  }catch(error){$("levelStatus").textContent=error.message||"Motion sensor is unavailable in this browser."; $("levelStatus").classList.remove("good")}
 }
+function addMeasurementNav(target,backLabel="← Back to Measurement",backAction=showMeasurementTools){
+ const nav=document.createElement("div");nav.className="tool-task-nav";
+ const back=document.createElement("button");back.type="button";back.textContent=backLabel;back.addEventListener("click",backAction);
+ const other=document.createElement("a");other.href="./";other.textContent="Other Categories";nav.append(back,other);target.append(nav);return nav;
+}
+function showMeasurementPrompt(name,instruction){
+ const m=$("messages");closeLevelTool();m.classList.remove("tool-menu");m.classList.add("tool-task");m.replaceChildren();
+ document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;
+ const panel=document.createElement("div");panel.className="measurement-panel";addMeasurementNav(panel);const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.textContent=instruction;panel.append(h,p);m.append(panel);
+ message("assistant",instruction);
+}
+function updateTapeMeasureStatus(text){const status=$("tapeMeasureStatus");if(status)status.textContent=text}
+function showTapeMeasure(){
+ closeLevelTool();activeMeasurementTool="Tape Measure";measurementMode=false;calibrationPoints=[];calibrationPixels=null;calibration=null;
+ const m=$("messages");m.classList.remove("tool-menu");m.classList.add("tool-task");m.replaceChildren();document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
+ const panel=document.createElement("div");panel.className="measurement-panel";addMeasurementNav(panel);
+ const h=document.createElement("h3");h.textContent="Tape Measure";const p=document.createElement("p");p.textContent="This tool measures distances in a photo. Keep the reference object and the distance you want to measure on the same flat plane.";
+ const actions=document.createElement("div");actions.className="measurement-actions";
+ const startButton=document.createElement("button");startButton.className="primary";startButton.textContent="Start camera";startButton.addEventListener("click",()=>start());
+ const captureButton=document.createElement("button");captureButton.textContent="Capture photo";captureButton.addEventListener("click",async()=>{if(!stream){updateTapeMeasureStatus("Start the camera first, then capture a photo.");return}await capture();updateTapeMeasureStatus("Photo captured. Tap the two ends of a known-size object in the photo above.")});
+ const existingButton=document.createElement("button");existingButton.textContent="Use displayed photo";existingButton.addEventListener("click",()=>{if(!lastBlob){updateTapeMeasureStatus("There is no photo yet. Start the camera and capture one.");return}const img=$("resultContent").querySelector("img");if(img){measurementMode=false;img.style.cursor="crosshair";calibrationPoints=[];calibrationPixels=null;calibration=null;updateTapeMeasureStatus("Using the displayed photo. Tap the two ends of a known-size reference.")}});
+ actions.append(startButton,captureButton,existingButton);
+ const status=document.createElement("div");status.className="measurement-status";status.id="tapeMeasureStatus";status.textContent="Step 1: Start the camera and capture a photo, or use a photo already displayed above.";
+ const form=document.createElement("div");form.className="measure-row";
+ const input=document.createElement("input");input.id="tapeReferenceLength";input.type="number";input.min="0.001";input.step="any";input.placeholder="Reference length";
+ const unit=document.createElement("select");unit.id="tapeReferenceUnit";["mm","cm","m","in","ft"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;unit.append(o)});
+ const set=document.createElement("button");set.className="primary";set.textContent="Set reference";set.addEventListener("click",()=>{const amount=Number(input.value);if(!calibrationPixels||calibrationPixels<=0){updateTapeMeasureStatus("First tap the two ends of a known-size reference in the photo above.");return}if(!Number.isFinite(amount)||amount<=0){updateTapeMeasureStatus("Enter the real length of that reference, for example 10 cm.");return}calibration={pxPerUnit:calibrationPixels/amount,unit:unit.value};calibrationPoints=[];measurementMode=true;const img=$("resultContent").querySelector("img");if(img)img.style.cursor="crosshair";updateTapeMeasureStatus("Reference set. Now tap the two ends of the distance you want to measure in the photo above.")});
+ form.append(input,unit,set);
+ panel.append(h,p,actions,status,form);m.append(panel);
+}
 function selectCategoryTool(name,description,button){
  document.querySelectorAll(".tool-tile").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
  if(name==="Plumb"){showPlumbMethods();return}
- document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;$("messages").classList.remove("tool-menu");$("messages").replaceChildren();
+ document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;$("messages").classList.remove("tool-menu");$("messages").classList.remove("tool-task");$("messages").replaceChildren();
  if(name==="Spirit Level"){openLevelTool("level");return}
  if(name==="Angle Finder"){openLevelTool("angle");return}
- if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
- if(name==="Material Calculator"){materialCalcArea="awaiting-area";message("assistant","Tile Calculator is ready. First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. I will calculate the tile count with 10% allowance.");return}
- if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
+ if(name==="Area Calculator"){materialCalcArea=null;showMeasurementPrompt("Area Calculator","Enter the length and width, for example 4 x 5 m. The calculator will return the area in square metres and square feet.");return}
+ if(name==="Material Calculator"){materialCalcArea="awaiting-area";showMeasurementPrompt("Material Calculator","First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. The estimate includes 10% for cuts and waste.");return}
+ if(name==="Tape Measure"){showTapeMeasure();return}
  if(name==="Object Counter"||name==="Object check"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object check selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
  if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
  if(name==="Capture"){if(stream)capture();else start().then(ok=>{if(ok)capture()});return}
@@ -967,8 +1011,8 @@ return "I can help with that here too. Tell me a little more about what you want
 $("uploadButton").addEventListener("click",()=>{$("fileUpload").click()});$("fileUpload").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file)await handlePhoneUpload(file)});
 $("startCamera").addEventListener("click",()=>{if(!stream){start();return}if(live.style.display==="none"){ $("resultContent").style.display="none";live.style.display="block";$("cameraEmpty").style.display="none";$("startCamera").textContent="Camera on";state("Live camera view")}else{stop()}});$("capture").addEventListener("click",capture);$("switchCamera").addEventListener("click",switchCamera);
 
-$("levelClose").addEventListener("click",()=>{closeLevelTool();showPlumbMethods()});
-$("levelBack").addEventListener("click",showPlumbMethods);
+$("levelClose").addEventListener("click",()=>{const wasPlumb=levelMode==="plumb";closeLevelTool();if(wasPlumb)showPlumbMethods();else showMeasurementTools()});
+$("levelBack").addEventListener("click",()=>{const wasPlumb=levelMode==="plumb";closeLevelTool();if(wasPlumb)showPlumbMethods();else showMeasurementTools()});
 $("levelCalibrate").addEventListener("click",()=>{
  if(levelLastBeta===null||levelLastGamma===null){$("levelStatus").textContent="Waiting for a motion reading before setting zero.";return}
  levelOffsetBeta=levelLastBeta;levelOffsetGamma=levelLastGamma;
