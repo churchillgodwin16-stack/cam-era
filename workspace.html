@@ -723,7 +723,7 @@ function selectCategoryTool(name,description,button){
 }
 function run(text){
 const t=text.toLowerCase().trim();
-const dims=t.match(/(\\d+(?:\\.\\d+)?)\\s*(?:x|×|by)\\s*(\\d+(?:\\.\\d+)?)\\s*(mm|cm|m|ft|in)?/i);
+const dims=t.match(/(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(mm|cm|m|ft|in)?/i);
 const toMetres=(value,unit)=>{const u=(unit||"m").toLowerCase();return value*(u==="mm"?.001:u==="cm"?.01:u==="ft"?.3048:u==="in"?.0254:1)};
 if(materialCalcArea==="awaiting-area"&&dims){
  const a=toMetres(Number(dims[1]),dims[3]),b=toMetres(Number(dims[2]),dims[3]);
@@ -737,7 +737,7 @@ if(typeof materialCalcArea==="number"&&/tile/.test(t)&&dims){
  const result="For "+materialCalcArea.toFixed(2)+" m², using tiles "+dims[1]+" × "+dims[2]+" "+(dims[3]||"cm")+", allow approximately "+count+" tiles including 10% for cuts and waste. This is an estimate; add extra for complex layouts or breakage.";
  materialCalcArea=null;return result;
 }
-if(key==="count-measure"&&dims&&/^(?:area|floor|wall|room|dimensions)?\\s*\\d/i.test(t)){
+if(key==="count-measure"&&dims&&/^(?:area|floor|wall|room|dimensions)?\s*\d/i.test(t)){
  const area=toMetres(Number(dims[1]),dims[3])*toMetres(Number(dims[2]),dims[3]);
  return "Area: "+area.toFixed(2)+" m² ("+(area*10.7639).toFixed(2)+" ft²). This uses the dimensions you entered; subtract doors and windows if needed.";
 }
