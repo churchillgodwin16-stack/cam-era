@@ -680,7 +680,7 @@ const categoryTools={
 };
 function renderToolGuide(){
  const tools=categoryTools[key]||categoryTools["smart-camera"],messages=$("messages");
- messages.classList.add("tool-menu");$("composer").hidden=true;$("app")?.classList.add("tool-mode");
+ messages.classList.add("tool-menu");$("composer").hidden=true;document.querySelector(".app").classList.add("tool-mode");
  messages.replaceChildren();
  const head=document.createElement("div");head.className="tool-menu-head";
  const strong=document.createElement("strong");strong.textContent=category+" tools";
@@ -696,7 +696,7 @@ function renderToolGuide(){
  const link=document.createElement("a");link.href="./";link.textContent="← Other Categories";foot.append(link);messages.append(foot);
 }
 function showPlumbMethods(){
- closeLevelTool();$("app").classList.add("tool-mode");$("composer").hidden=true;
+ closeLevelTool();document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
  const m=$("messages");m.classList.add("tool-menu");m.replaceChildren();
  const head=document.createElement("div");head.className="tool-menu-head";
  const title=document.createElement("strong");title.textContent="Plumb methods";
@@ -712,7 +712,7 @@ function showPlumbMethods(){
 }
 function showMeasurementTools(){closeLevelTool();renderToolGuide()}
 function showPlumbReference(kind,name,description){
- const m=$("messages");m.classList.remove("tool-menu");m.replaceChildren();$("app").classList.add("tool-mode");$("composer").hidden=true;
+ const m=$("messages");m.classList.remove("tool-menu");m.replaceChildren();document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
  const nav=document.createElement("div");nav.className="tool-panel-nav";
  const back=document.createElement("button");back.type="button";back.textContent="← Back to Plumb";back.addEventListener("click",showPlumbMethods);
  const other=document.createElement("a");other.href="./";other.className="tool-other-categories";other.textContent="Other Categories";nav.append(back,other);m.append(nav);
@@ -747,7 +747,7 @@ function handleLevelOrientation(event){
  const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
 async function openLevelTool(mode,variant="digital"){
- levelMode=mode;$("app").classList.add("tool-mode");$("composer").hidden=true;
+ levelMode=mode;document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
  $("levelCalibrate").hidden=mode!=="angle";
  $("levelTitle").textContent=mode==="plumb"?(variant==="bubble"?"Bubble-style Plumb Guide":"Digital Plumb"):mode==="angle"?"Angle Finder":"Digital Spirit Level";
  $("levelHelp").textContent=mode==="plumb"?(variant==="bubble"?"The familiar vial-style bubble is represented digitally. Hold the phone flush against the vertical edge. The phone sensor moves the guide; this is not a physical liquid vial.":"Hold the phone firmly against the straight edge of the wood. The phone measures its own orientation, so it must sit flush against the edge."):mode==="angle"?"Hold the phone flat against the edge or surface. The display reports phone tilt relative to gravity; it cannot identify an object angle unless the phone is aligned with that object.":"Place the phone flat against the surface you want to check. The bubble moves as the phone tilts.";
@@ -764,9 +764,9 @@ async function openLevelTool(mode,variant="digital"){
  }catch(error){$("levelStatus").textContent=error.message||"Motion sensor is unavailable in this browser."; $("levelStatus").classList.remove("good")}
 }
 function selectCategoryTool(name,description,button){
- document.querySelectorAll(".tool-chip").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
- 
+ document.querySelectorAll(".tool-tile").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
  if(name==="Plumb"){showPlumbMethods();return}
+ document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;$("messages").classList.remove("tool-menu");
  if(name==="Spirit Level"){openLevelTool("level");return}
  if(name==="Angle Finder"){openLevelTool("angle");return}
  if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
