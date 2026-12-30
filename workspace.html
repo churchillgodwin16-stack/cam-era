@@ -682,7 +682,7 @@ function handleLevelOrientation(event){
  $("levelReading").textContent=error.toFixed(1)+"°";
  $("levelStatus").textContent=good?"Aligned — within 1.5°":"Adjust the phone until the guide is centred";
  $("levelStatus").classList.toggle("good",good);
- const bubble=$("levelBubble");bubble.style.transform="translate("+Math.max(-55,Math.min(55,(event.gamma-levelOffsetGamma)*2.2))+"px,"+Math.max(-55,Math.min(55,(event.beta-levelOffsetBeta)*2.2))+"px)";
+ const bubble=$("levelBubble");const bubbleX=event.gamma-levelOffsetGamma;const bubbleY=levelMode==="plumb"?(Math.abs(event.beta)-90):event.beta-levelOffsetBeta;bubble.style.transform="translate("+Math.max(-55,Math.min(55,bubbleX*2.2))+"px,"+Math.max(-55,Math.min(55,bubbleY*2.2))+"px)";
 }
 async function openLevelTool(mode){
  levelMode=mode;$("levelTitle").textContent=mode==="plumb"?"Digital Plumb":"Digital Spirit Level";
