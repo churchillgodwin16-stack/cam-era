@@ -651,13 +651,13 @@ if(key==="count-measure"){calibrationPoints=[];calibrationPixels=null;calibratio
 }
 
 const categoryTools={
- "smart-camera":[["Capture","Take a photo or switch between front and rear cameras."],["Object check","Count supported everyday objects in a captured image."],["Switch camera","Switch between the front and rear camera."]],
- "read-scan":[["Read text","Extract visible printed English text from a photo."],["Document scan","Straighten and prepare a document image for saving."]],
- "photo-studio":[["Rotate photo","Rotate a captured photo left or right."],["Light & contrast","Adjust brightness, contrast and grayscale."],["Compress","Resize and reduce image file size."]],
- "event-studio":[["Record event","Record and keep a video clip."],["Mark moment","Save a timestamped moment while recording."],["Review clip","Play a recorded video."],["Save recording","Keep a recording in My Creations."]],
- "count-measure":[["Tape Measure","Mark two points on a photo, set a known-size reference, then estimate dimensions in the same plane."],["Plumb","Hold the phone against a straight vertical edge; the live bubble shows when it is upright."],["Spirit Level","Place the phone flat on a surface; the live bubble shows when it is horizontal."],["Angle Finder","Read the phone tilt angle relative to gravity."],["Area Calculator","Calculate floor or wall area from length × width entered in the conversation."],["Material Calculator","Work out tile quantities from a measured area and tile size."],["Object Counter","Count objects supported by the on-device detector."]],
- "appearance-studio":[["Portrait tone","Apply basic warm, cool or monochrome colour adjustments."],["Compare photo","Compare the original with a basic adjusted copy."],],
- "watch-remember":[["Watch movement","Compare camera frames locally to notice movement."],["Motion snapshot","Save a still image when movement is detected."],["Review snapshots","View saved motion snapshots."]],
+ "smart-camera":[["Capture","Take a photo using the live camera."],["Object check","Count supported everyday objects in a captured photo."],["Switch camera","Switch between the front and rear camera."]],
+ "read-scan":[["Read text","Extract visible printed English text from a photo. QR, barcode and document-edge scanning are not available yet."]],
+ "photo-studio":[["Brighten","Increase photo brightness."],["Darken","Reduce photo brightness."],["Contrast","Increase image contrast."],["Black & white","Convert the photo to grayscale."],["Rotate left","Rotate the photo 90° left."],["Rotate right","Rotate the photo 90° right."],["Restore original","Return to the original captured photo."]],
+ "event-studio":[["Record event","Start a video recording (up to 90 seconds)."],["Mark moment","Save a still highlight while recording."],["Stop recording","Stop and save the current recording."]],
+ "count-measure":[["Tape Measure","Calibrate against a known length, then estimate point-to-point distance on the same photo plane."],["Plumb","Hold the phone flush against a straight vertical edge; the live bubble checks phone alignment."],["Spirit Level","Place the phone flat on a surface; the live bubble checks horizontal alignment."],["Angle Finder","Read phone tilt relative to gravity."],["Area Calculator","Calculate floor or wall area from entered length × width."],["Material Calculator","Estimate tile quantity from area and tile size, including 10% allowance."],["Object Counter","Count objects supported by the on-device detector."]],
+ "appearance-studio":[["Warm comparison","Compare the original with a basic warm-tone finish."],["Cool comparison","Compare the original with a basic cool-tone finish."],["Soft studio comparison","Compare the original with a soft, low-contrast finish."],["Monochrome comparison","Compare the original with a black-and-white finish."],["Natural comparison","Show the original beside an unchanged copy."]],
+ "watch-remember":[["Watch movement","Compare camera frames locally while the page stays open."],["Stop watching","Stop the movement watch."],["Review snapshots","Open the latest saved movement snapshot."],["Clear snapshots","Delete saved movement snapshots from this device."]],
  "my-creations":[["Open gallery","Browse saved photos and videos."],["Next / Previous","Move through saved items."],["Save current","Save the selected item on this device."],["Delete item","Remove the selected saved item."]]
 };
 function renderToolGuide(){
@@ -718,10 +718,28 @@ function selectCategoryTool(name,description,button){
  if(name==="Capture"){if(stream)capture();else start().then(ok=>{if(ok)capture()});return}
  if(name==="Switch camera"){switchCamera();return}
  if(name==="Record event"){startEventRecording();return}
+ if(name==="Mark moment"){markEventMoment();return}
+ if(name==="Stop recording"){stopEventRecording();return}
+ if(name==="Brighten"){editPhoto("brighter");return}
+ if(name==="Darken"){editPhoto("darker");return}
+ if(name==="Contrast"){editPhoto("contrast");return}
+ if(name==="Black & white"){editPhoto("grayscale");return}
+ if(name==="Rotate left"){editPhoto("rotate-left");return}
+ if(name==="Rotate right"){editPhoto("rotate-right");return}
+ if(name==="Restore original"){if(!originalPhotoBlob){message("assistant","Capture a photo first; there is no original image to restore.");return}showBlob(originalPhotoBlob,"image");state("Original photo restored");message("assistant","The original photo is back in the visual display.");return}
+ if(name==="Warm comparison"){createAppearancePreview("warm");return}
+ if(name==="Cool comparison"){createAppearancePreview("cool");return}
+ if(name==="Soft studio comparison"){createAppearancePreview("soft");return}
+ if(name==="Monochrome comparison"){createAppearancePreview("monochrome");return}
+ if(name==="Natural comparison"){createAppearancePreview("natural");return}
  if(name==="Watch movement"){startWatching();return}
+ if(name==="Stop watching"){stopWatching();return}
+ if(name==="Review snapshots"){reviewWatchSnapshots();return}
+ if(name==="Clear snapshots"){clearWatchSnapshots().then(()=>{state("Snapshots cleared");message("assistant","Saved movement snapshots have been cleared from this device.")}).catch(()=>message("assistant","I couldn't clear the saved snapshots on this device."));return}
  if(name==="Save current"){saveCurrentCreation();return}
  if(name==="Open gallery"){showCreation(creationIndex<0?0:creationIndex);return}
  if(name==="Next / Previous"){showCreation(creationIndex<0?0:creationIndex+1);return}
+ if(name==="Delete item"){deleteCurrentCreation();return}
  message("assistant",name+" selected. "+description);
 }
 function run(text){
