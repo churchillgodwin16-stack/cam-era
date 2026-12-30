@@ -772,7 +772,10 @@ async function askCamEraAssistant(){
  const sessionResult=await chatClient.auth.getSession();
  const accessToken=sessionResult.data?.session?.access_token;
  if(!accessToken)throw new Error("SIGN_IN_REQUIRED");
- const history=[...$("messages").querySelectorAll(".message")].slice(-12).map(el=>({
+ const history=[...$("messages").querySelectorAll(".message")].filter(el=>{
+  const content=(el.textContent||"").trim();
+  return content && content!=="Thinking…";
+ }).slice(-12).map(el=>({
   role:el.classList.contains("user")?"user":"assistant",content:el.textContent||""
  })).filter(item=>item.content.trim());
  const response=await fetch(CAM_ERA_ASSISTANT_ENDPOINT,{
