@@ -766,7 +766,7 @@ async function openLevelTool(mode,variant="digital"){
 function selectCategoryTool(name,description,button){
  document.querySelectorAll(".tool-tile").forEach(b=>b.classList.remove("active"));button?.classList.add("active");
  if(name==="Plumb"){showPlumbMethods();return}
- document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;$("messages").classList.remove("tool-menu");
+ document.querySelector(".app").classList.remove("tool-mode");$("composer").hidden=false;$("messages").classList.remove("tool-menu");$("messages").replaceChildren();
  if(name==="Spirit Level"){openLevelTool("level");return}
  if(name==="Angle Finder"){openLevelTool("angle");return}
  if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
