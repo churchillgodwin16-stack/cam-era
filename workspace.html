@@ -663,7 +663,7 @@ function renderToolGuide(){
  tools.forEach(([name,description])=>{const b=document.createElement("button");b.type="button";b.className="tool-chip";b.textContent=name;b.addEventListener("click",()=>selectCategoryTool(name,description,b));list.appendChild(b)});
  $("toolDescription").textContent=tools.map(([name,description])=>name+": "+description).join("  •  ");
 }
-let levelMode=null,levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false;
+let materialCalcArea=null,levelMode=null,levelOffsetBeta=0,levelOffsetGamma=0,levelLastBeta=null,levelLastGamma=null,levelSensorActive=false;
 function closeLevelTool(){
  $("levelOverlay").classList.remove("open");levelMode=null;window.removeEventListener("deviceorientation",handleLevelOrientation);
  levelSensorActive=false;
@@ -707,8 +707,8 @@ function selectCategoryTool(name,description,button){
  if(name==="Plumb"){openLevelTool("plumb");return}
  if(name==="Spirit Level"){openLevelTool("level");return}
  if(name==="Angle Finder"){openLevelTool("angle");return}
- if(name==="Area Calculator"){message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
- if(name==="Material Calculator"){message("assistant","Tile Calculator is ready. First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. I will calculate the tile count with 10% allowance.");return}
+ if(name==="Area Calculator"){materialCalcArea=null;message("assistant","Area Calculator is ready. Enter the length and width like this: 4 x 5 m. I will calculate the area.");return}
+ if(name==="Material Calculator"){materialCalcArea="awaiting-area";message("assistant","Tile Calculator is ready. First enter the floor or wall dimensions, for example 4 x 5 m. Then enter the tile size, for example tiles 60 x 60 cm. I will calculate the tile count with 10% allowance.");return}
  if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
  if(name==="Object Counter"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object Counter selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
  if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
@@ -721,6 +721,24 @@ function selectCategoryTool(name,description,button){
 }
 function run(text){
 const t=text.toLowerCase().trim();
+const dims=t.match(/(\\d+(?:\\.\\d+)?)\\s*(?:x|×|by)\\s*(\\d+(?:\\.\\d+)?)\\s*(mm|cm|m|ft|in)?/i);
+const toMetres=(value,unit)=>{const u=(unit||"m").toLowerCase();return value*(u==="mm"?.001:u==="cm"?.01:u==="ft"?.3048:u==="in"?.0254:1)};
+if(materialCalcArea==="awaiting-area"&&dims){
+ const a=toMetres(Number(dims[1]),dims[3]),b=toMetres(Number(dims[2]),dims[3]);
+ materialCalcArea=a*b;
+ return "Measured area entered: "+materialCalcArea.toFixed(2)+" m². Now enter the tile size, for example: tiles 60 x 60 cm.";
+}
+if(typeof materialCalcArea==="number"&&/tile/.test(t)&&dims){
+ const tile=toMetres(Number(dims[1]),dims[3]||"cm")*toMetres(Number(dims[2]),dims[3]||"cm");
+ if(tile<=0)return "Please enter a valid tile size, such as tiles 60 x 60 cm.";
+ const count=Math.ceil(materialCalcArea/tile*1.10);
+ const result="For "+materialCalcArea.toFixed(2)+" m², using tiles "+dims[1]+" × "+dims[2]+" "+(dims[3]||"cm")+", allow approximately "+count+" tiles including 10% for cuts and waste. This is an estimate; add extra for complex layouts or breakage.";
+ materialCalcArea=null;return result;
+}
+if(key==="count-measure"&&dims&&/^(?:area|floor|wall|room|dimensions)?\\s*\\d/i.test(t)){
+ const area=toMetres(Number(dims[1]),dims[3])*toMetres(Number(dims[2]),dims[3]);
+ return "Area: "+area.toFixed(2)+" m² ("+(area*10.7639).toFixed(2)+" ft²). This uses the dimensions you entered; subtract doors and windows if needed.";
+}
 if(/^(let'?s )?(make|create|generate|draw) (me )?(a )?(picture|image|illustration|artwork)[.!? ]*$/.test(t))return "I can help create a basic event poster in Event Studio, including a title and your event details. A general text-to-image generator is not connected yet, so I cannot honestly create an arbitrary new picture from that sentence alone. Are you trying to make an event poster, or another kind of picture?";
 if(/^(next|next image|next photo|next video|next attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(1);return "Showing the next attachment in this conversation."}
 if(/^(previous|previous image|previous photo|previous video|previous attachment)$/.test(t)&&key!=="my-creations"){navigateChatMedia(-1);return "Showing the previous attachment in this conversation."}
