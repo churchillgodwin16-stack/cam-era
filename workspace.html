@@ -707,7 +707,7 @@ function selectCategoryTool(name,description,button){
  if(name==="Tape Measure"){measurementMode=true;if(lastBlob){const n=$("resultContent").querySelector("img");if(n)n.style.cursor="crosshair";message("assistant","Tape Measure selected. Tap the two ends of a known-size reference in the photo, then enter its real length. This is a calibrated photo measurement, not a live tape.");}else{message("assistant","Tape Measure selected. Capture a photo with a known-size reference visible, then mark its two ends to calibrate.");}return}
  if(name==="Object Counter"){if(lastBlob)analyzeObjects(lastBlob);else message("assistant","Object Counter selected. Capture or upload a photo first; I can count only classes supported by the on-device detector.");return}
  if(name==="Read text"){if(lastBlob)readTextFromImage(lastBlob);else message("assistant","Read text selected. Capture or upload a clear photo of the words you want to read.");return}
- if(name==="Record event"){startRecording();return}
+ if(name==="Record event"){startEventRecording();return}
  if(name==="Watch movement"){startWatching();return}
  if(name==="Save current"){saveCurrentCreation();return}
  if(name==="Open gallery"){showCreation(creationIndex<0?0:creationIndex);return}
