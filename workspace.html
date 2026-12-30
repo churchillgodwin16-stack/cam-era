@@ -704,7 +704,7 @@ const categoryTools={
 };
 function renderToolGuide(){
  const tools=categoryTools[key]||categoryTools["smart-camera"],messages=$("messages");
- messages.classList.add("tool-menu");$("composer").hidden=true;document.querySelector(".app").classList.add("tool-mode");
+ messages.classList.remove("tool-task");messages.classList.add("tool-menu");$("composer").hidden=true;document.querySelector(".app").classList.add("tool-mode");
  messages.replaceChildren();
  const head=document.createElement("div");head.className="tool-menu-head";
  const strong=document.createElement("strong");strong.textContent=category+" tools";
@@ -721,7 +721,7 @@ function renderToolGuide(){
 }
 function showPlumbMethods(){
  closeLevelTool();document.querySelector(".app").classList.add("tool-mode");$("composer").hidden=true;
- const m=$("messages");m.classList.add("tool-menu");m.replaceChildren();
+ const m=$("messages");m.classList.remove("tool-task");m.classList.add("tool-menu");m.replaceChildren();
  const head=document.createElement("div");head.className="tool-menu-head";
  const title=document.createElement("strong");title.textContent="Plumb methods";
  const hint=document.createElement("span");hint.textContent="Choose your guide";head.append(title,hint);m.append(head);
